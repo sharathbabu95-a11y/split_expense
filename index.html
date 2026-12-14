@@ -271,7 +271,7 @@
                 <div class="flex items-center space-x-1.5">
                     <button id="installPwaBtn" onclick="installPWA()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">Install</button>
                     
-                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-2xs" title="Google Cloud Sync">
+                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-sm" title="Google Cloud Sync">
                         <span id="authDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
                         <span id="authBtnText">Sign In</span>
                     </button>
@@ -288,7 +288,7 @@
             </div>
 
             <!-- Row 2: Active Ledger Switcher & Invite Controls -->
-            <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm">
                 <div class="relative flex-grow flex items-center min-w-0">
                     <span class="text-slate-400 mr-2 flex-shrink-0">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
@@ -468,7 +468,7 @@
                         <span class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>
                         Local Mode (Sign In to Sync)
                     </span>
-                    <span class="text-slate-400 font-mono">v4.0</span>
+                    <span class="text-slate-400 font-mono">v4.1</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <button onclick="backupData()" class="btn-secondary py-2.5 text-xs">Backup JSON</button>
@@ -932,23 +932,25 @@
             }
         }
         (function registerPWA() {
-            const manifest = {
-                name: "AccrualWorld — Shared Expense Ledger",
-                short_name: "AccrualWorld",
-                start_url: window.location.href,
-                display: "standalone",
-                background_color: "#f8fafc",
-                theme_color: "#4f46e5",
-                icons: [{
-                    src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>💸</text></svg>",
-                    sizes: "192x192",
-                    type: "image/svg+xml"
-                }]
-            };
-            const mLink = document.createElement('link');
-            mLink.rel = 'manifest';
-            mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
-            document.head.appendChild(mLink);
+            try {
+                const manifest = {
+                    name: "AccrualWorld — Shared Expense Ledger",
+                    short_name: "AccrualWorld",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#f8fafc",
+                    theme_color: "#4f46e5",
+                    icons: [{
+                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>💸</text></svg>",
+                        sizes: "192x192",
+                        type: "image/svg+xml"
+                    }]
+                };
+                const mLink = document.createElement('link');
+                mLink.rel = 'manifest';
+                mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+                document.head.appendChild(mLink);
+            } catch (e) {}
         })();
 
         // Firebase Setup
@@ -1029,12 +1031,14 @@
         }
 
         function persistLocalCache() {
-            localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
-                books: state.books,
-                rosters: state.rosters,
-                currentBookId: state.currentBookId,
-                theme: state.theme
-            }));
+            try {
+                localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
+                    books: state.books,
+                    rosters: state.rosters,
+                    currentBookId: state.currentBookId,
+                    theme: state.theme
+                }));
+            } catch (e) {}
         }
 
         function logActivity(book, text) {
@@ -1309,22 +1313,22 @@
         }
 
         function copyInviteLink() {
-            navigator.clipboard.writeText(document.getElementById('inviteLinkInput').value);
+            const input = document.getElementById('inviteLinkInput');
+            input.select();
+            document.execCommand('copy');
             showNotification("Invite link copied");
         }
 
         function shareInviteWhatsApp() {
             const book = getActiveBook();
             const url = document.getElementById('inviteLinkInput').value;
-            window.open(`https://wa.me/?text=${encodeURIComponent(`Join "${book.name}" on AccrualWorld:
-${url}`)}`, '_blank');
+            window.open(`https://wa.me/?text=${encodeURIComponent(`Join "${book.name}" on AccrualWorld:\n${url}`)}`, '_blank');
         }
 
         function shareInviteEmail() {
             const book = getActiveBook();
             const url = document.getElementById('inviteLinkInput').value;
-            window.open(`mailto:?subject=${encodeURIComponent(`Join "${book.name}" on AccrualWorld`)}&body=${encodeURIComponent(`Join our shared expense ledger "${book.name}":
-${url}`)}`);
+            window.open(`mailto:?subject=${encodeURIComponent(`Join "${book.name}" on AccrualWorld`)}&body=${encodeURIComponent(`Join our shared expense ledger "${book.name}":\n${url}`)}`);
         }
 
         // Receipt Compression
@@ -1683,7 +1687,7 @@ ${url}`)}`);
                 div.style.animationDelay=`${i*0.03}s`; div.draggable=true; div.dataset.index=i;
                 div.addEventListener('dragstart', handleDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleDrop); div.addEventListener('dragend', handleDragEnd);
                 const subMeta = [u.email, u.upi ? `UPI: ${u.upi}` : ''].filter(Boolean).join(' · ');
-                div.innerHTML=`<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-2xs flex-shrink-0">${u.emoji||'😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
+                div.innerHTML=`<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">${u.emoji||'😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
                 list.appendChild(div);
             });
         }
@@ -1990,10 +1994,8 @@ ${url}`)}`);
 
         function exportLedgerToCSV() {
             if(state.expenses.length===0){ showNotification("No expenses to export","error"); return; }
-            let csv="﻿Date,Description,Amount_INR,Category,Paid_By,Split_Between
-";
-            state.expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=e.description.replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=e.splitBetween.map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}"
-`; });
+            let csv="\uFEFFDate,Description,Amount_INR,Category,Paid_By,Split_Between\n";
+            state.expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=e.description.replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=e.splitBetween.map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}"\n`; });
             const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`AccrualWorld_${getActiveBook().name}_${new Date().toISOString().split('T')[0]}.csv`; a.click();
         }
         function backupData() { const d="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({books:state.books, rosters:state.rosters, currentBookId:state.currentBookId, theme:state.theme})); const a=document.createElement('a'); a.href=d; a.download=`Backup_${new Date().toISOString().split('T')[0]}.json`; a.click(); showNotification("Backup downloaded"); }
@@ -2005,11 +2007,9 @@ ${url}`)}`);
         }
         function copyTextSummary() {
             const b=calculateNetBalances(), s=calculateSettlements(b); if(s.length===0){ showNotification("All settled up", "error"); return; }
-            let t=`*${getActiveBook().name} — Settlements*
-
-`; s.forEach(x=>{ t+=`• ${getUserById(x.from).name} owes ${getUserById(x.to).name}: ₹${x.amount.toFixed(2)}
-`; });
-            navigator.clipboard.writeText(t); showNotification("Summary copied");
+            let t=`*${getActiveBook().name} — Settlements*\n\n`; s.forEach(x=>{ t+=`• ${getUserById(x.from).name} owes ${getUserById(x.to).name}: ₹${x.amount.toFixed(2)}\n`; });
+            const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            showNotification("Summary copied");
         }
 
         let calcCurrentVal='0', calcPrevVal='', calcOperator=null, calcResetDisplay=false;
@@ -2036,7 +2036,11 @@ ${url}`)}`);
             openCalculator, calcAppend, calcOp, calcEval, calcClear, calcDelete, useCalcResult
         });
         
-        window.addEventListener('DOMContentLoaded', initAppRouting);
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initAppRouting);
+        } else {
+            initAppRouting();
+        }
     </script>
 </body>
 </html>
