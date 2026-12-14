@@ -71,7 +71,6 @@
             color: #f8fafc;
         }
 
-        /* Soft Glass Panels */
         .soft-panel {
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -93,7 +92,6 @@
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
         }
 
-        /* Pastel Buttons */
         .pastel-btn {
             background-color: #38bdf8;
             color: white;
@@ -129,7 +127,6 @@
         }
         .dark .pastel-btn-outline:hover { background-color: rgba(14, 165, 233, 0.1); }
 
-        /* Data Rows */
         .list-row {
             transition: all 0.2s ease;
             border-left: 4px solid transparent;
@@ -216,10 +213,14 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                     </div>
                 </div>
-                <button id="deleteBookBtn" onclick="requestDeleteBookInline(document.getElementById('bookDropdown').value)" class="hidden p-2 ml-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition">
+                <button onclick="openInviteModal()" class="px-2.5 py-1.5 ml-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 rounded-lg transition text-[10px] font-black uppercase tracking-wider flex items-center space-x-1" title="Invite Friends to This Ledger">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                    <span>Invite</span>
+                </button>
+                <button id="deleteBookBtn" onclick="requestDeleteBookInline(document.getElementById('bookDropdown').value)" class="hidden p-2 ml-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition" title="Delete Ledger">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
-                <button onclick="openModal('createBookModal')" class="p-2 ml-1 text-sky-500 hover:bg-sky-50 dark:hover:bg-slate-700 rounded-lg transition">
+                <button onclick="openModal('createBookModal')" class="p-2 ml-1 text-sky-500 hover:bg-sky-50 dark:hover:bg-slate-700 rounded-lg transition" title="New Ledger">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                 </button>
             </div>
@@ -268,14 +269,19 @@
         <!-- TAB 1: DASHBOARD -->
         <div id="tab-dashboard" class="tab-content space-y-6">
             <div class="soft-panel p-10 flex flex-col items-center justify-center text-center">
-                <span class="inline-block px-3 py-1 bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400 rounded-full text-[10px] font-black uppercase tracking-widest mb-4" id="dashboardBookName">
-                    General Ledger
-                </span>
+                <div class="flex items-center space-x-2 mb-4">
+                    <span class="inline-block px-3 py-1 bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400 rounded-full text-[10px] font-black uppercase tracking-widest" id="dashboardBookName">
+                        General Ledger
+                    </span>
+                    <button onclick="openInviteModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-indigo-100 transition">
+                        <span>+ Share Ledger</span>
+                    </button>
+                </div>
                 <h2 class="text-sm font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase">Total Ledger Spend</h2>
                 <div id="totalGroupSpend" class="text-5xl sm:text-6xl font-black mt-2 text-slate-800 dark:text-white">₹0.00</div>
             </div>
 
-            <!-- Collusion Board (Analytics) -->
+            <!-- Category Analysis -->
             <div class="soft-panel p-6 space-y-5">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/50">
                     <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Category Analysis</h2>
@@ -349,14 +355,19 @@
         <div id="tab-friends" class="tab-content hidden space-y-5">
             <div class="soft-panel p-6 overflow-hidden relative">
                 <div class="flex justify-between items-center mb-5">
-                    <h3 class="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Add Friend</h3>
-                    <button onclick="openModal('importRosterModal')" class="pastel-btn-outline px-3 py-1.5 flex items-center space-x-1.5 text-[10px]" style="color: #6366f1; border-color: #6366f1;">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                        <span>Import Group</span>
-                    </button>
+                    <h3 class="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Add & Invite Friend</h3>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="openInviteModal()" class="pastel-btn-outline px-3 py-1.5 flex items-center space-x-1.5 text-[10px]">
+                            <span>Share Invite Link</span>
+                        </button>
+                        <button onclick="openModal('importRosterModal')" class="pastel-btn-outline px-3 py-1.5 flex items-center space-x-1.5 text-[10px]" style="color: #6366f1; border-color: #6366f1;">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            <span>Import Group</span>
+                        </button>
+                    </div>
                 </div>
                 
-                <form id="friendForm" onsubmit="handleAddFriend(event)">
+                <form id="friendForm" onsubmit="handleAddFriend(event)" class="space-y-3">
                     <div class="flex items-center p-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus-within:ring-2 focus-within:ring-sky-200 transition-all">
                         <div class="relative">
                             <button type="button" onclick="document.getElementById('emojiPicker').classList.toggle('hidden')" id="friendEmojiBtn" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-slate-700 rounded-xl text-lg hover:bg-slate-100 transition shadow-sm flex-shrink-0 z-20 relative">
@@ -364,8 +375,9 @@
                             </button>
                             <div id="emojiPicker" class="hidden absolute top-12 left-0 soft-panel p-2 grid grid-cols-4 gap-1 w-56 max-h-48 overflow-y-auto z-50 fade-in"></div>
                         </div>
-                        <input type="text" id="friendName" required placeholder="Name (e.g. Alice)" class="flex-grow px-4 py-2 text-sm bg-transparent text-slate-800 dark:text-white focus:outline-none font-bold">
-                        <button type="submit" class="pastel-btn h-10 px-5 rounded-xl text-xs flex items-center space-x-1">
+                        <input type="text" id="friendName" required placeholder="Name (e.g. Alice)" class="w-1/3 sm:w-40 px-3 py-2 text-sm bg-transparent text-slate-800 dark:text-white focus:outline-none font-bold border-r border-slate-200 dark:border-slate-700">
+                        <input type="email" id="friendEmail" placeholder="Gmail (optional for invite)" class="flex-grow px-3 py-2 text-sm bg-transparent text-slate-800 dark:text-white focus:outline-none">
+                        <button type="submit" class="pastel-btn h-10 px-5 rounded-xl text-xs flex items-center space-x-1 flex-shrink-0">
                             <span>Add</span>
                         </button>
                     </div>
@@ -389,7 +401,7 @@
                         <span id="syncStatusDot" class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>
                         Local Storage Only (Sign In to Sync)
                     </span>
-                    <span>v2.Cloud</span>
+                    <span>v3.Shared</span>
                 </div>
                 
                 <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/50">
@@ -405,12 +417,55 @@
                 </div>
                 
                 <button onclick="requestResetApp()" class="w-full text-center text-xs text-rose-500 font-bold py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 transition uppercase tracking-widest">
-                    Wipe Database
+                    Wipe Local Cache
                 </button>
             </div>
         </div>
     </main>
 
+    <!-- INVITE & SHARE LEDGER MODAL -->
+    <div id="inviteModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-md fade-in overflow-hidden">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800 rounded-t-2xl">
+                <h3 class="font-black tracking-widest text-sm text-indigo-600 dark:text-indigo-400 uppercase">Invite Friends to Ledger</h3>
+                <button onclick="closeModal('inviteModal')" class="text-slate-400 hover:text-slate-600 transition"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            
+            <div class="p-6 space-y-5 bg-slate-50/50 dark:bg-slate-900/50">
+                <div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 font-bold mb-2">1. Add Friend's Gmail Address (Grants Access)</p>
+                    <form onsubmit="handleInviteEmailSubmit(event)" class="flex space-x-2">
+                        <input type="text" id="inviteFriendName" required placeholder="Friend's Name" class="w-1/3 px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-400">
+                        <input type="email" id="inviteFriendEmail" required placeholder="friend@gmail.com" class="flex-grow px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-400">
+                        <button type="submit" class="pastel-btn px-4 py-2 text-xs" style="background-color:#6366f1;">Authorize</button>
+                    </form>
+                </div>
+
+                <div id="invitedEmailsListContainer" class="hidden">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Authorized Members & Invites</p>
+                    <div id="invitedEmailsList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-3">
+                    <p class="text-xs text-slate-600 dark:text-slate-300 font-bold">2. Send Them the Invite Link</p>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="inviteLinkInput" readonly class="flex-grow px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500">
+                        <button onclick="copyInviteLink()" class="pastel-btn-outline px-3 py-2 text-xs">Copy</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button onclick="shareViaWhatsApp()" class="py-2.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider text-white flex items-center justify-center space-x-2 shadow-sm transition hover:opacity-90" style="background-color: #25D366;">
+                            <span>WhatsApp</span>
+                        </button>
+                        <button onclick="shareViaEmail()" class="py-2.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider text-white flex items-center justify-center space-x-2 shadow-sm transition hover:opacity-90" style="background-color: #0ea5e9;">
+                            <span>Email App</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD EXPENSE MODAL -->
     <div id="addExpenseModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="soft-panel w-full max-w-[420px] fade-in flex flex-col max-h-[90vh] overflow-hidden">
             <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800 flex-shrink-0 rounded-t-2xl">
@@ -585,11 +640,11 @@
         </div>
     </div>
 
-    <!-- Management Modals (Create Book, Roster, Delete Confirms) -->
+    <!-- Management Modals -->
     <div id="createBookModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="soft-panel w-full max-w-sm fade-in">
             <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 rounded-t-2xl">
-                <h3 class="font-black tracking-widest text-sm uppercase">New Ledger</h3>
+                <h3 class="font-black tracking-widest text-sm uppercase">New Shared Ledger</h3>
                 <button onclick="closeModal('createBookModal')" class="text-slate-400 hover:text-slate-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
             </div>
             <form id="createBookForm" onsubmit="handleCreateBook(event)" class="p-6 space-y-4">
@@ -634,7 +689,6 @@
         </div>
     </div>
 
-    <!-- Import Roster / Partial Settle / Modals -->
     <div id="importRosterModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="soft-panel w-full max-w-sm fade-in flex flex-col max-h-[80vh]">
             <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 rounded-t-2xl">
@@ -683,11 +737,11 @@
 
     <div id="deleteBookConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
         <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
-            <h3 class="text-lg font-black text-slate-800">Delete Ledger?</h3>
-            <p class="text-sm text-slate-500 mt-2">Permanently delete <strong id="deleteBookTargetName" class="text-slate-800"></strong> and all its data?</p>
+            <h3 class="text-lg font-black text-slate-800">Remove Ledger?</h3>
+            <p class="text-sm text-slate-500 mt-2">Remove <strong id="deleteBookTargetName" class="text-slate-800"></strong> from your ledger list?</p>
             <div class="mt-6 flex space-x-3">
                 <button type="button" onclick="closeModal('deleteBookConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
-                <button type="button" onclick="executeDeleteBook()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Delete</button>
+                <button type="button" onclick="executeDeleteBook()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Remove</button>
             </div>
         </div>
     </div>
@@ -721,11 +775,11 @@
             <div class="mx-auto bg-rose-100 text-rose-600 h-14 w-14 rounded-full flex items-center justify-center mb-5">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
             </div>
-            <h3 class="text-lg font-black text-slate-800">Wipe All Data?</h3>
-            <p class="text-sm text-slate-500 mt-2">This permanently deletes everything locally and in your cloud account.</p>
+            <h3 class="text-lg font-black text-slate-800">Wipe Local Cache?</h3>
+            <p class="text-sm text-slate-500 mt-2">Clears your browser's offline cache and reloads fresh data from the cloud.</p>
             <div class="mt-6 flex space-x-3">
                 <button type="button" onclick="closeModal('resetConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
-                <button type="button" onclick="executeResetApp()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Wipe Data</button>
+                <button type="button" onclick="executeResetApp()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Reset</button>
             </div>
         </div>
     </div>
@@ -745,7 +799,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+        import { getDatabase, ref, set, update, get, onValue, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDx9wtQcSy1e0TWG47gMox2E0hj8CIm1YQ",
@@ -762,8 +816,10 @@
         const fbAuth = getAuth(fbApp);
         const fbDb = getDatabase(fbApp);
         const fbProvider = new GoogleAuthProvider();
+
         let currentCloudUser = null;
-        let cloudUnsubscribe = null;
+        let userIndexUnsubscribe = null;
+        const ledgerListeners = {};
 
         const emojis = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦥','🐁','🐀','🐿','🦔','🐉','🐲','🌵','🎄','🌲','🌳','🌴','🌱','🌿','☘','🍀','🎍','🎋','🍃','🍂','🍁','🍄','🌾','💐','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌙','🌎','🌍','🌏','🪐','💫','⭐️','🌟','✨','⚡️','☄️','💥','🔥','🌪','🌈','☀️','🌤','⛅️','🌥','☁️','🌦','🌧','⛈','🌩','🌨','❄️','☃️','⛄️','🌬','💨','💧','💦','☔️','☂️','🌊','🌫'];
         let currentEmoji = '😊';
@@ -777,7 +833,7 @@
         let dragRosterSrcEl = null;
 
         let state = {
-            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [] }],
+            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [], members: {}, invitedEmails: {} }],
             rosters: [],
             currentBookId: 'b_default',
             theme: 'light',
@@ -787,18 +843,24 @@
             set expenses(val) { (this.books.find(b => b.id === this.currentBookId) || this.books[0]).expenses = val; }
         };
 
-        const getDefaultState = () => ({
-            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [] }],
-            rosters: [],
-            currentBookId: 'b_default',
-            theme: 'light'
+        const encodeEmailKey = (email) => email.trim().toLowerCase().replace(/\./g, ',');
+        const decodeEmailKey = (key) => key.replace(/,/g, '.');
+
+        const getDefaultBook = (id = 'b_default', name = 'General Ledger') => ({
+            id,
+            name,
+            users: [],
+            expenses: [],
+            members: {},
+            invitedEmails: {}
         });
 
-        function normalizeBooks(books) {
-            if (!Array.isArray(books) || books.length === 0) return getDefaultState().books;
-            return books.map(b => ({
-                id: b.id || 'b_' + Date.now(),
-                name: b.name || 'General Ledger',
+        function normalizeSingleBook(b, fallbackId) {
+            return {
+                id: b.id || fallbackId,
+                name: b.name || 'Shared Ledger',
+                members: b.members || {},
+                invitedEmails: b.invitedEmails || {},
                 users: Array.isArray(b.users) ? b.users : [],
                 expenses: Array.isArray(b.expenses) ? b.expenses.map(e => ({
                     ...e,
@@ -806,7 +868,12 @@
                     payers: e.payers || {},
                     splitConfigs: e.splitConfigs || {}
                 })) : []
-            }));
+            };
+        }
+
+        function normalizeBooks(books) {
+            if (!Array.isArray(books) || books.length === 0) return [getDefaultBook()];
+            return books.map(b => normalizeSingleBook(b, b.id || 'b_' + Date.now()));
         }
 
         function normalizeRosters(rosters) {
@@ -815,6 +882,10 @@
                 name: r.name || 'Group',
                 members: Array.isArray(r.members) ? r.members : []
             }));
+        }
+
+        function getInviteUrl(bookId = state.currentBookId) {
+            return `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(bookId)}`;
         }
 
         function updateAuthUI(user) {
@@ -827,7 +898,7 @@
                 if (dot) dot.className = "h-2 w-2 rounded-full bg-emerald-500";
                 if (statusLabel) {
                     statusLabel.className = "flex items-center text-emerald-500";
-                    statusLabel.innerHTML = `<span class="h-2 w-2 bg-emerald-500 rounded-full mr-2"></span>Cloud Sync Active (${user.email})`;
+                    statusLabel.innerHTML = `<span class="h-2 w-2 bg-emerald-500 rounded-full mr-2"></span>Shared Cloud Sync (${user.email})`;
                 }
             } else {
                 if (btnText) btnText.textContent = "Sign In";
@@ -852,6 +923,92 @@
             }
         }
 
+        function clearLedgerListeners() {
+            Object.values(ledgerListeners).forEach(unsub => unsub());
+            for (const key in ledgerListeners) delete ledgerListeners[key];
+        }
+
+        function subscribeToSharedLedger(ledgerId) {
+            if (ledgerListeners[ledgerId]) return;
+            const ledgerRef = ref(fbDb, `ledgers/${ledgerId}`);
+            ledgerListeners[ledgerId] = onValue(ledgerRef, (snap) => {
+                const data = snap.val();
+                if (!data) return;
+                const normalized = normalizeSingleBook(data, ledgerId);
+                const idx = state.books.findIndex(b => b.id === ledgerId);
+                if (idx !== -1) {
+                    state.books[idx] = normalized;
+                } else {
+                    state.books.push(normalized);
+                }
+                if (!state.books.some(b => b.id === state.currentBookId)) {
+                    state.currentBookId = ledgerId;
+                }
+                persistLocalCache();
+                renderBookSlider();
+                renderAllTabs();
+                if (document.getElementById('inviteModal')?.classList.contains('modal-active')) {
+                    renderInvitedEmailsList();
+                }
+            }, (err) => {
+                console.warn(`Access error for ledger ${ledgerId}:`, err.message);
+            });
+        }
+
+        async function acceptPendingInvite(user, inviteLedgerId) {
+            if (!inviteLedgerId) return false;
+            try {
+                const ledgerRef = ref(fbDb, `ledgers/${inviteLedgerId}`);
+                const snap = await get(ledgerRef);
+                if (!snap.exists()) {
+                    showNotification("Invite link invalid or expired", "error");
+                    return false;
+                }
+                const ledger = normalizeSingleBook(snap.val(), inviteLedgerId);
+                ledger.members[user.uid] = {
+                    email: user.email || '',
+                    name: user.displayName || user.email?.split('@')[0] || 'Member',
+                    joinedAt: new Date().toISOString()
+                };
+
+                // Automatically add the joining friend to the ledger's participant list if not already present
+                const displayName = (user.displayName || user.email?.split('@')[0] || 'Friend').trim();
+                const alreadyInUsers = ledger.users.some(u =>
+                    (u.email && user.email && u.email.toLowerCase() === user.email.toLowerCase()) ||
+                    u.name.toLowerCase() === displayName.toLowerCase()
+                );
+                if (!alreadyInUsers) {
+                    ledger.users.push({
+                        id: 'u_' + user.uid.slice(0, 8),
+                        name: displayName,
+                        email: user.email || '',
+                        emoji: emojis[Math.floor(Math.random() * 20)] || '😊'
+                    });
+                }
+
+                await set(ledgerRef, ledger);
+                await update(ref(fbDb, `userIndex/${user.uid}/ledgers`), { [inviteLedgerId]: true });
+
+                // Clean ?invite= from the URL bar
+                window.history.replaceState({}, document.title, window.location.pathname);
+                state.currentBookId = inviteLedgerId;
+                showNotification(`Joined "${ledger.name}"!`);
+                return true;
+            } catch (err) {
+                showNotification("Invite access denied: Ask the owner to add your Gmail first.", "error", 6000);
+                return false;
+            }
+        }
+
+        function persistLocalCache() {
+            localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
+                books: state.books,
+                rosters: state.rosters,
+                currentBookId: state.currentBookId,
+                theme: state.theme
+            }));
+        }
+
         function initAppRouting() {
             const localData = localStorage.getItem('accrualworld_pastel_state');
             if (localData) {
@@ -862,9 +1019,14 @@
                     state.currentBookId = parsed.currentBookId || state.books[0].id;
                     state.theme = parsed.theme || 'light';
                 } catch (e) {
-                    const def = getDefaultState();
-                    state.books = def.books; state.rosters = def.rosters; state.currentBookId = def.currentBookId; state.theme = def.theme;
+                    state.books = [getDefaultBook()];
                 }
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const pendingInviteId = urlParams.get('invite');
+            if (pendingInviteId) {
+                showNotification("Sign in with Google to join the invited ledger", "success", 5000);
             }
             
             setupEmojiPicker();
@@ -872,45 +1034,71 @@
             updateThemeUI(state.theme === 'dark');
             renderAllTabs();
 
-            onAuthStateChanged(fbAuth, (user) => {
+            onAuthStateChanged(fbAuth, async (user) => {
                 currentCloudUser = user;
                 updateAuthUI(user);
 
-                if (cloudUnsubscribe) {
-                    cloudUnsubscribe();
-                    cloudUnsubscribe = null;
+                if (userIndexUnsubscribe) {
+                    userIndexUnsubscribe();
+                    userIndexUnsubscribe = null;
                 }
+                clearLedgerListeners();
 
                 if (user) {
-                    const userRef = ref(fbDb, `users/${user.uid}/accrualworld`);
-                    let isFirstSnapshot = true;
+                    const inviteId = new URLSearchParams(window.location.search).get('invite');
+                    if (inviteId) {
+                        await acceptPendingInvite(user, inviteId);
+                    }
 
-                    cloudUnsubscribe = onValue(userRef, (snapshot) => {
-                        const cloudData = snapshot.val();
-                        if (cloudData) {
-                            state.books = normalizeBooks(cloudData.books);
-                            state.rosters = normalizeRosters(cloudData.rosters);
-                            state.currentBookId = state.books.some(b => b.id === cloudData.currentBookId)
-                                ? cloudData.currentBookId
-                                : state.books[0].id;
-                            if (cloudData.theme) {
-                                state.theme = cloudData.theme;
-                                updateThemeUI(state.theme === 'dark');
-                            }
-                            localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
-                                books: state.books, rosters: state.rosters, currentBookId: state.currentBookId, theme: state.theme
-                            }));
-                            renderBookSlider();
-                            renderAllTabs();
-                            if (isFirstSnapshot) showNotification("Synced with cloud");
-                        } else if (isFirstSnapshot) {
-                            // Upload existing local data on very first sign-in
-                            saveState();
-                            showNotification("Local data uploaded to cloud");
+                    const userIndexRef = ref(fbDb, `userIndex/${user.uid}`);
+                    let isFirstLoad = true;
+
+                    userIndexUnsubscribe = onValue(userIndexRef, async (snap) => {
+                        const idxData = snap.val() || {};
+                        if (idxData.rosters) {
+                            state.rosters = normalizeRosters(idxData.rosters);
                         }
-                        isFirstSnapshot = false;
+                        if (idxData.theme) {
+                            state.theme = idxData.theme;
+                            updateThemeUI(state.theme === 'dark');
+                        }
+
+                        const ledgerIds = Object.keys(idxData.ledgers || {});
+
+                        if (ledgerIds.length === 0 && isFirstLoad) {
+                            // First-time sign-in: migrate local books into shared /ledgers/
+                            const migratedMap = {};
+                            for (const b of state.books) {
+                                const newId = b.id === 'b_default' ? `b_${user.uid.slice(0, 6)}_${Date.now()}` : b.id;
+                                b.id = newId;
+                                b.members = {
+                                    [user.uid]: {
+                                        email: user.email || '',
+                                        name: user.displayName || 'Owner',
+                                        joinedAt: new Date().toISOString()
+                                    }
+                                };
+                                b.invitedEmails = b.invitedEmails || {};
+                                if (user.email) b.invitedEmails[encodeEmailKey(user.email)] = true;
+                                migratedMap[newId] = true;
+                                await set(ref(fbDb, `ledgers/${newId}`), b);
+                                subscribeToSharedLedger(newId);
+                            }
+                            state.currentBookId = state.books[0].id;
+                            await set(userIndexRef, {
+                                ledgers: migratedMap,
+                                rosters: state.rosters,
+                                theme: state.theme
+                            });
+                            showNotification("Ledgers synced to cloud");
+                        } else {
+                            // Remove local books no longer in userIndex
+                            state.books = state.books.filter(b => ledgerIds.includes(b.id));
+                            ledgerIds.forEach(id => subscribeToSharedLedger(id));
+                        }
+                        isFirstLoad = false;
                     }, (err) => {
-                        showNotification("Cloud read error: Check Firebase Rules", "error", 5000);
+                        showNotification("Cloud sync error: Check Firebase Rules", "error", 5000);
                     });
                 }
             });
@@ -921,21 +1109,107 @@
         const getActiveBook = () => state.books.find(b => b.id === state.currentBookId) || state.books[0];
         const getLocalDatetime = (iso = null) => { const d = iso ? new Date(iso) : new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-        function saveState() {
-            const payload = {
-                books: state.books,
-                rosters: state.rosters,
-                currentBookId: state.currentBookId,
-                theme: state.theme,
-                updatedAt: new Date().toISOString()
-            };
-            localStorage.setItem('accrualworld_pastel_state', JSON.stringify(payload));
+        function saveState(bookToSync = null) {
+            persistLocalCache();
             if (currentCloudUser) {
-                set(ref(fbDb, `users/${currentCloudUser.uid}/accrualworld`), payload)
-                    .catch(err => showNotification("Cloud save failed: " + err.message, "error"));
+                const targetBook = bookToSync || getActiveBook();
+                if (targetBook) {
+                    targetBook.members = targetBook.members || {};
+                    targetBook.members[currentCloudUser.uid] = {
+                        email: currentCloudUser.email || '',
+                        name: currentCloudUser.displayName || 'Member'
+                    };
+                    set(ref(fbDb, `ledgers/${targetBook.id}`), targetBook)
+                        .catch(err => showNotification("Cloud save failed: " + err.message, "error"));
+                }
+                const ledgerMap = {};
+                state.books.forEach(b => { ledgerMap[b.id] = true; });
+                set(ref(fbDb, `userIndex/${currentCloudUser.uid}`), {
+                    ledgers: ledgerMap,
+                    rosters: state.rosters,
+                    theme: state.theme
+                }).catch(() => {});
             }
             renderBookSlider();
             renderAllTabs();
+        }
+
+        // INVITE & SHARE HANDLERS
+        function openInviteModal() {
+            const book = getActiveBook();
+            const linkInput = document.getElementById('inviteLinkInput');
+            if (linkInput) linkInput.value = getInviteUrl(book.id);
+            renderInvitedEmailsList();
+            openModal('inviteModal');
+        }
+
+        function renderInvitedEmailsList() {
+            const book = getActiveBook();
+            const container = document.getElementById('invitedEmailsListContainer');
+            const list = document.getElementById('invitedEmailsList');
+            if (!container || !list) return;
+
+            const emails = new Set();
+            Object.keys(book.invitedEmails || {}).forEach(k => emails.add(decodeEmailKey(k)));
+            Object.values(book.members || {}).forEach(m => { if (m.email) emails.add(m.email); });
+
+            if (emails.size === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            list.innerHTML = '';
+            emails.forEach(em => {
+                list.insertAdjacentHTML('beforeend', `<span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 rounded-lg text-[11px] font-bold">${em}</span>`);
+            });
+        }
+
+        function handleInviteEmailSubmit(e) {
+            e.preventDefault();
+            const nameEl = document.getElementById('inviteFriendName');
+            const emailEl = document.getElementById('inviteFriendEmail');
+            const name = nameEl.value.trim();
+            const email = emailEl.value.trim().toLowerCase();
+            if (!name || !email) return;
+
+            const book = getActiveBook();
+            book.invitedEmails = book.invitedEmails || {};
+            book.invitedEmails[encodeEmailKey(email)] = true;
+
+            if (!book.users.some(u => (u.email && u.email.toLowerCase() === email) || u.name.toLowerCase() === name.toLowerCase())) {
+                book.users.push({
+                    id: 'u_' + Date.now(),
+                    name,
+                    email,
+                    emoji: emojis[Math.floor(Math.random() * 20)] || '😊'
+                });
+            }
+
+            nameEl.value = '';
+            emailEl.value = '';
+            saveState(book);
+            renderInvitedEmailsList();
+            showNotification(`${name} authorized! Now share the link below.`);
+        }
+
+        function copyInviteLink() {
+            const link = getInviteUrl();
+            navigator.clipboard.writeText(link).then(() => {
+                showNotification("Invite link copied!");
+            });
+        }
+
+        function shareViaWhatsApp() {
+            const book = getActiveBook();
+            const text = `Join my "${book.name}" shared expense ledger on AccrualWorld:\n${getInviteUrl(book.id)}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function shareViaEmail() {
+            const book = getActiveBook();
+            const subject = `Invite: Join "${book.name}" on AccrualWorld`;
+            const body = `Hi,\n\nI've invited you to split expenses in our "${book.name}" ledger on AccrualWorld.\n\nClick the link below and sign in with Google to view and add expenses:\n${getInviteUrl(book.id)}`;
+            window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         }
 
         let toastTimeout;
@@ -1016,7 +1290,10 @@
             if (state.books.some(b => b.id === bookId)) {
                 state.currentBookId = bookId;
                 const dropdown = document.getElementById('bookDropdown'); if (dropdown) dropdown.value = bookId;
-                saveState(); switchTab('dashboard');
+                persistLocalCache();
+                renderBookSlider();
+                renderAllTabs();
+                switchTab('dashboard');
             }
         }
 
@@ -1153,13 +1430,24 @@
             if(state.users.length===0){ 
                 list.innerHTML=`<div class="p-12 text-center text-sm font-bold text-slate-400">Directory is empty.</div>`; return; 
             }
+            const book = getActiveBook();
+            const joinedEmails = new Set(Object.values(book.members || {}).map(m => (m.email || '').toLowerCase()));
+
             state.users.forEach((u,i)=>{
                 const div=document.createElement('div'); 
                 div.className="list-row group flex items-center justify-between p-3.5 mb-2 rounded-xl bg-white/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50 stagger-item relative"; 
                 div.style.animationDelay=`${i*0.04}s`; div.draggable=true; div.dataset.index=i;
                 div.addEventListener('dragstart', handleDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleDrop); div.addEventListener('dragend', handleDragEnd);
                 
-                div.innerHTML=`<div class="flex items-center space-x-4 ml-1"><div class="cursor-grab text-slate-300 hover:text-slate-400 active:cursor-grabbing p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-slate-50 dark:bg-slate-700 text-2xl h-12 w-12 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-600">${u.emoji||'😊'}</div><div class="flex flex-col"><span class="text-sm font-black text-slate-800 dark:text-white">${u.name}</span></div></div><button onclick="requestRemoveFriend('${u.id}')" class="opacity-100 sm:opacity-0 group-hover:opacity-100 p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
+                let badge = '';
+                if (u.email) {
+                    const isJoined = joinedEmails.has(u.email.toLowerCase());
+                    badge = isJoined
+                        ? `<span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Joined • ${u.email}</span>`
+                        : `<span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Invited • ${u.email}</span>`;
+                }
+
+                div.innerHTML=`<div class="flex items-center space-x-4 ml-1 overflow-hidden"><div class="cursor-grab text-slate-300 hover:text-slate-400 active:cursor-grabbing p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-slate-50 dark:bg-slate-700 text-2xl h-12 w-12 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-600 flex-shrink-0">${u.emoji||'😊'}</div><div class="flex flex-col truncate"><span class="text-sm font-black text-slate-800 dark:text-white truncate">${u.name}</span>${badge ? `<div class="mt-0.5 truncate">${badge}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="opacity-100 sm:opacity-0 group-hover:opacity-100 p-2 text-slate-400 hover:text-rose-500 rounded-lg transition flex-shrink-0"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
                 list.appendChild(div);
             });
         }
@@ -1268,9 +1556,51 @@
             closeModal('addAdvanceModal'); saveState(); showNotification(`Transfer recorded`);
         }
 
-        function handleCreateBook(e) { e.preventDefault(); const n=document.getElementById('newBookName').value.trim(); if(n){ const nB={id:'b_'+Date.now(), name:n, users:[], expenses:[]}; state.books.push(nB); state.currentBookId=nB.id; document.getElementById('newBookName').value=''; closeModal('createBookModal'); saveState(); switchTab('dashboard'); showNotification(`Ledger created`); } }
+        function handleCreateBook(e) {
+            e.preventDefault();
+            const n = document.getElementById('newBookName').value.trim();
+            if (!n) return;
+            const newId = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const nB = getDefaultBook(newId, n);
+            if (currentCloudUser) {
+                nB.members[currentCloudUser.uid] = {
+                    email: currentCloudUser.email || '',
+                    name: currentCloudUser.displayName || 'Owner'
+                };
+                if (currentCloudUser.email) {
+                    nB.invitedEmails[encodeEmailKey(currentCloudUser.email)] = true;
+                }
+            }
+            state.books.push(nB);
+            state.currentBookId = nB.id;
+            document.getElementById('newBookName').value = '';
+            closeModal('createBookModal');
+            saveState(nB);
+            if (currentCloudUser) subscribeToSharedLedger(nB.id);
+            switchTab('dashboard');
+            showNotification(`Shared ledger "${n}" created`);
+        }
+
         function requestDeleteBookInline(id) { deletingBookId=id; document.getElementById('deleteBookTargetName').textContent=state.books.find(b=>b.id===id)?.name; openModal('deleteBookConfirmModal'); }
-        function executeDeleteBook() { if(deletingBookId){ state.books=state.books.filter(b=>b.id!==deletingBookId); if(state.currentBookId===deletingBookId) state.currentBookId=state.books[0].id; deletingBookId=null; closeModal('deleteBookConfirmModal'); saveState(); switchTab('portfolio'); showNotification("Ledger deleted"); } }
+        function executeDeleteBook() {
+            if (!deletingBookId) return;
+            const targetId = deletingBookId;
+            state.books = state.books.filter(b => b.id !== targetId);
+            if (state.books.length === 0) state.books.push(getDefaultBook());
+            if (state.currentBookId === targetId) state.currentBookId = state.books[0].id;
+            if (ledgerListeners[targetId]) {
+                ledgerListeners[targetId]();
+                delete ledgerListeners[targetId];
+            }
+            if (currentCloudUser) {
+                remove(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers/${targetId}`)).catch(() => {});
+            }
+            deletingBookId = null;
+            closeModal('deleteBookConfirmModal');
+            saveState();
+            switchTab('portfolio');
+            showNotification("Ledger removed");
+        }
         
         function handleCreateRoster(e) {
             e.preventDefault(); const n=document.getElementById('newRosterName').value.trim(), mt=document.getElementById('newRosterMembers').value, ic=document.getElementById('includeCurrentUsersToggle').checked; if(!n)return;
@@ -1312,7 +1642,27 @@
 
         function importRoster(ix) { const r=state.rosters[ix]; if(!r)return; r.members.forEach(m=>{ if(!state.users.some(u=>u.name===m.name)) state.users.push({id:'u_'+Date.now()+Math.random(), name:m.name, emoji:m.emoji}); }); closeModal('importRosterModal'); saveState(); showNotification(`Imported ${r.members.length} friends`); }
         function deleteRoster(ix) { state.rosters.splice(ix,1); saveState(); showNotification("Group deleted"); }
-        function handleAddFriend(e) { e.preventDefault(); const n=document.getElementById('friendName').value.trim(); if(n){ state.users.push({id:'u_'+Date.now(), name:n, emoji:currentEmoji}); document.getElementById('friendForm').reset(); currentEmoji='😊'; document.getElementById('friendEmojiBtn').textContent='😊'; saveState(); showNotification(`${n} added`); } }
+        
+        function handleAddFriend(e) {
+            e.preventDefault();
+            const n = document.getElementById('friendName').value.trim();
+            const email = document.getElementById('friendEmail')?.value.trim().toLowerCase() || '';
+            if (!n) return;
+
+            const book = getActiveBook();
+            const newFriend = { id: 'u_' + Date.now(), name: n, emoji: currentEmoji };
+            if (email) {
+                newFriend.email = email;
+                book.invitedEmails = book.invitedEmails || {};
+                book.invitedEmails[encodeEmailKey(email)] = true;
+            }
+            state.users.push(newFriend);
+            document.getElementById('friendForm').reset();
+            currentEmoji = '😊';
+            document.getElementById('friendEmojiBtn').textContent = '😊';
+            saveState(book);
+            showNotification(email ? `${n} added & authorized for invite` : `${n} added`);
+        }
         
         function requestRemoveFriend(id) {
             const u = getUserById(id); if (!u) return; const activeLogs = state.expenses.filter(e => e.paidBy === id || (e.payers && e.payers[id]) || e.splitBetween.includes(id));
@@ -1325,7 +1675,11 @@
 
         function executeRemoveFriend() { if(removingFriendId){ state.users=state.users.filter(u=>u.id!==removingFriendId); removingFriendId=null; closeModal('deleteFriendConfirmModal'); saveState(); showNotification("Friend removed"); } }
         function requestResetApp() { openModal('resetConfirmModal'); }
-        function executeResetApp() { state.books = [{id:'b_default', name:'General Ledger', users:[], expenses:[]}]; state.rosters = []; state.currentBookId = 'b_default'; closeModal('resetConfirmModal'); saveState(); showNotification("Data wiped", "error"); }
+        function executeResetApp() {
+            localStorage.removeItem('accrualworld_pastel_state');
+            closeModal('resetConfirmModal');
+            window.location.reload();
+        }
 
         function executeDeleteExpense() { if(deletingExpenseId){ const d=state.expenses.find(e=>e.id===deletingExpenseId); state.expenses=state.expenses.filter(e=>e.id!==deletingExpenseId); deletingExpenseId=null; closeModal('deleteConfirmModal'); saveState(); showNotification("Expense deleted", "success", 5000, ()=>{state.expenses.push(d); saveState(); showNotification("Undo successful");}); } }
         function confirmDeleteExpense(id) { deletingExpenseId = id; openModal('deleteConfirmModal'); }
@@ -1382,7 +1736,8 @@
         function logoClicked() {}
 
         Object.assign(window, {
-            toggleAuth, switchTab, switchBook, toggleTheme, openModal, closeModal, requestDeleteBookInline,
+            toggleAuth, openInviteModal, handleInviteEmailSubmit, copyInviteLink, shareViaWhatsApp, shareViaEmail,
+            switchTab, switchBook, toggleTheme, openModal, closeModal, requestDeleteBookInline,
             handleAddExpense, autoCategorizeExpense, calculateAdvancedSplits, toggleMultiPayer,
             splitTypeChanged, runSplitLiveAudit, handleAddAdvance, handleCreateBook,
             handleCreateRoster, editRoster, importRoster, deleteRoster, handleAddFriend, executeDeleteExpense,
