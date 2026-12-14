@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AccrualWorld — Soft Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+                    },
+                    colors: {
+                        pastel: {
+                            blue: '#dbeafe',
+                            sky: '#e0f2fe',
+                            indigo: '#e0e7ff',
+                        },
+                        soft: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155'
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                        'modal-enter': 'modalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        modalEnter: {
+                            '0%': { opacity: '0', transform: 'scale(0.95) translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(at 0% 0%, hsla(213,100%,94%,1) 0, transparent 50%), radial-gradient(at 100% 100%, hsla(204,100%,94%,1) 0, transparent 50%);
+            background-attachment: fixed;
+            color: #334155;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow-x: hidden;
+        }
+        
+        .dark body {
+            background-color: #0f172a;
+            background-image: radial-gradient(at 0% 0%, hsla(222,47%,16%,1) 0, transparent 50%), radial-gradient(at 100% 100%, hsla(217,33%,17%,1) 0, transparent 50%);
+            color: #f8fafc;
+        }
+
+        /* Soft Glass Panels */
+        .soft-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 20px -2px rgba(14, 165, 233, 0.05), 0 1px 3px -1px rgba(14, 165, 233, 0.03);
+            border-radius: 20px;
+            position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dark .soft-panel {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.2);
+        }
+        .soft-panel:hover {
+            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.1), 0 4px 10px -5px rgba(14, 165, 233, 0.05);
+        }
+        .dark .soft-panel:hover {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Pastel Buttons */
+        .pastel-btn {
+            background-color: #38bdf8;
+            color: white;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+        }
+        .pastel-btn:hover {
+            background-color: #0ea5e9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+        }
+        .pastel-btn:active { transform: translateY(1px); box-shadow: none; }
+        
+        .pastel-btn-outline {
+            background-color: transparent;
+            color: #0ea5e9;
+            border: 2px solid #38bdf8;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        .pastel-btn-outline:hover {
+            background-color: #f0f9ff;
+        }
+        .dark .pastel-btn-outline {
+            color: #38bdf8; border-color: #0ea5e9;
+        }
+        .dark .pastel-btn-outline:hover { background-color: rgba(14, 165, 233, 0.1); }
+
+        /* Data Rows */
+        .list-row {
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+        }
+        .list-row:hover {
+            background-color: #f8fafc;
+            transform: translateX(2px);
+        }
+        .dark .list-row:hover {
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+
+        @keyframes slideUp {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .stagger-item { opacity: 0; animation: slideUp 0.4s ease-out forwards; }
+        
+        .tab-pill { position: relative; z-index: 1; border-radius: 99px; transition: all 0.2s ease; }
+        .tab-pill.active { color: #0ea5e9; font-weight: 800; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .dark .tab-pill.active { color: #38bdf8; background: #334155; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .modal-active { display: flex !important; }
+        .fade-in { animation: modalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-sky-200 selection:text-sky-900 transition-colors duration-300">
+
+    <!-- Notification Toast HUD -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] transform -translate-y-24 opacity-0 transition-all duration-400 ease-out soft-panel px-6 py-3 flex items-center justify-between min-w-[300px] border-b-2">
+        <div class="flex items-center space-x-3">
+            <div class="h-2.5 w-2.5 rounded-full" id="toastStatusDot"></div>
+            <span id="toastText" class="text-sm font-bold text-slate-700 dark:text-slate-200">System Message</span>
+        </div>
+        <button id="toastUndoBtn" class="hidden ml-4 px-3 py-1 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg text-xs font-black uppercase transition text-slate-600 dark:text-slate-300">Undo</button>
+    </div>
+
+    <div class="fixed top-4 inset-x-4 max-w-3xl mx-auto z-40 space-y-3">
+        <nav class="soft-panel px-5 py-3 flex justify-between items-center">
+            <div onclick="logoClicked()" class="flex items-center space-x-3 group cursor-pointer select-none">
+                <div class="bg-gradient-to-br from-sky-400 to-blue-500 p-2 text-white rounded-xl shadow-md transform group-hover:scale-105 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5" /></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 dark:text-white tracking-tight">AccrualWorld</h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-0.5">Shared Finances</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-1.5 sm:space-x-2">
+                <button id="authBtn" onclick="toggleAuth()" class="px-3 py-2 text-[11px] font-black uppercase tracking-wider rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-50 hover:text-sky-600 transition flex items-center space-x-1.5" title="Cloud Sync">
+                    <span id="authDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+                    <span id="authBtnText">Sign In</span>
+                </button>
+                <button onclick="toggleTheme()" class="p-2 text-slate-400 hover:text-sky-500 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl transition-colors" title="Toggle Theme">
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.728 12.728A9 9 0 115.636 5.636m12.728 12.728L12 12" /></svg>
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                </button>
+                <button onclick="openCalculator()" class="p-2 text-slate-400 hover:text-sky-500 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl transition-colors" title="Calculator">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                </button>
+                <button onclick="editingExpenseId = null; openModal('addExpenseModal')" class="pastel-btn px-3.5 py-2 text-xs flex items-center space-x-1.5 ml-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                    <span class="hidden sm:inline">Add Expense</span>
+                    <span class="inline sm:hidden">Add</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="soft-panel p-1.5 flex flex-col sm:flex-row gap-2 justify-between items-center shadow-sm relative z-30">
+            <div class="flex items-center w-full sm:w-auto px-2 border-r-0 sm:border-r border-slate-200 dark:border-slate-700">
+                <div class="relative flex-grow">
+                    <select id="bookDropdown" onchange="switchBook(this.value)" class="w-full bg-transparent pl-2 pr-8 py-2 text-sm font-black text-slate-700 dark:text-slate-200 focus:outline-none appearance-none cursor-pointer">
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                </div>
+                <button id="deleteBookBtn" onclick="requestDeleteBookInline(document.getElementById('bookDropdown').value)" class="hidden p-2 ml-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+                <button onclick="openModal('createBookModal')" class="p-2 ml-1 text-sky-500 hover:bg-sky-50 dark:hover:bg-slate-700 rounded-lg transition">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                </button>
+            </div>
+
+            <div class="flex w-full sm:w-auto space-x-1 bg-slate-100 dark:bg-slate-800/50 p-1 rounded-full">
+                <button id="btn-portfolio" onclick="switchTab('portfolio')" class="tab-pill flex-1 sm:w-20 py-1.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">Ledgers</button>
+                <button id="btn-dashboard" onclick="switchTab('dashboard')" class="tab-pill active flex-1 sm:w-24 py-1.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">Dash</button>
+                <button id="btn-expenses" onclick="switchTab('expenses')" class="tab-pill flex-1 sm:w-20 py-1.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">Expenses</button>
+                <button id="btn-friends" onclick="switchTab('friends')" class="tab-pill flex-1 sm:w-20 py-1.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">Friends</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-3xl mx-auto w-full px-4 pt-[160px] sm:pt-[130px] pb-28 relative z-10">
+
+        <!-- TAB 0: PORTFOLIO -->
+        <div id="tab-portfolio" class="tab-content hidden space-y-6">
+            <div class="soft-panel p-10 text-center relative flex flex-col items-center">
+                <span class="inline-block px-3 py-1 bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400 rounded-full text-[10px] font-black uppercase tracking-widest mb-4">
+                    Global Summary
+                </span>
+                <h2 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Total Group Spend</h2>
+                <div id="globalTotalSpend" class="text-5xl sm:text-6xl font-black mt-2 text-slate-800 dark:text-white">₹0.00</div>
+                
+                <div class="mt-8 flex items-center justify-center space-x-6 text-xs text-slate-600 dark:text-slate-300 font-bold bg-white/50 dark:bg-slate-800/50 px-6 py-2.5 rounded-2xl">
+                    <div class="flex items-center space-x-2"><div class="w-2 h-2 rounded-full bg-sky-400"></div><span>Ledgers: <span id="globalBookCount" class="text-slate-900 dark:text-white font-black">0</span></span></div>
+                    <div class="w-px h-4 bg-slate-200 dark:bg-slate-700"></div>
+                    <div class="flex items-center space-x-2"><div class="w-2 h-2 rounded-full bg-indigo-400"></div><span>Groups: <span id="globalRosterCount" class="text-slate-900 dark:text-white font-black">0</span></span></div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 pl-2">Active Ledgers</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="portfolioBookGrid"></div>
+            </div>
+
+            <div class="soft-panel overflow-hidden">
+                <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30">
+                    <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Saved Groups</h2>
+                    <button onclick="openModal('createRosterModal')" class="pastel-btn px-3 py-1.5 text-[10px]">+ New Group</button>
+                </div>
+                <div id="rostersList" class="flex flex-col"></div>
+            </div>
+        </div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <div id="tab-dashboard" class="tab-content space-y-6">
+            <div class="soft-panel p-10 flex flex-col items-center justify-center text-center">
+                <span class="inline-block px-3 py-1 bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400 rounded-full text-[10px] font-black uppercase tracking-widest mb-4" id="dashboardBookName">
+                    General Ledger
+                </span>
+                <h2 class="text-sm font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase">Total Ledger Spend</h2>
+                <div id="totalGroupSpend" class="text-5xl sm:text-6xl font-black mt-2 text-slate-800 dark:text-white">₹0.00</div>
+            </div>
+
+            <!-- Collusion Board (Analytics) -->
+            <div class="soft-panel p-6 space-y-5">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/50">
+                    <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Category Analysis</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+                    <div class="flex justify-center cursor-pointer" id="analyticsChartContainer" title="Click slices to filter"></div>
+                    <div class="space-y-2 text-xs bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl" id="analyticsCategoriesList"></div>
+                </div>
+            </div>
+
+            <!-- Active Standings -->
+            <div class="soft-panel overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30">
+                    <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Group Balances</h2>
+                </div>
+                <div id="standingsList" class="flex flex-col"></div>
+            </div>
+
+            <!-- Suggested Settlements -->
+            <div id="settlementsPanel" class="soft-panel overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 flex justify-between items-center">
+                    <h2 class="text-xs font-black text-emerald-500 dark:text-emerald-400 uppercase tracking-widest">How to Settle Up</h2>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="copyTextSummary()" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white bg-white dark:bg-slate-800 rounded-lg shadow-sm transition" title="Copy Text">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                        </button>
+                        <button onclick="shareSettlements()" class="pastel-btn-outline px-3 py-1.5 text-[10px] flex items-center space-x-1">
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" /></svg>
+                            <span>Share</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="settlementsList" class="flex flex-col"></div>
+            </div>
+        </div>
+
+        <!-- TAB 2: EXPENSES -->
+        <div id="tab-expenses" class="tab-content hidden space-y-5">
+            <div class="soft-panel p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="relative w-full sm:w-64">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.637z"/></svg>
+                    </span>
+                    <input type="text" id="expenseSearch" oninput="renderExpenses()" placeholder="Search expenses..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl focus:outline-none focus:border-sky-400 transition-colors">
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="openModal('addAdvanceModal')" class="flex-1 sm:flex-none pastel-btn-outline px-4 py-2 text-[11px]" style="color: #10b981; border-color: #10b981;">
+                        Transfer
+                    </button>
+                    <button id="filterSavedBtn" onclick="toggleSavedFilter()" class="flex-1 sm:flex-none px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-sm">
+                        <span id="savedFilterText" class="hidden sm:inline">Pinned</span>
+                        <svg class="w-3.5 h-3.5 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
+                    </button>
+                    <button onclick="exportLedgerToCSV()" class="flex-1 sm:flex-none pastel-btn px-4 py-2 text-[11px]">
+                        <span class="hidden sm:inline">Export</span>
+                        <svg class="w-3.5 h-3.5 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="soft-panel overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 flex justify-between items-center">
+                    <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Expense History</h2>
+                    <span id="expenseCount" class="text-[10px] font-bold text-slate-500 bg-white dark:bg-slate-700 px-2 py-0.5 rounded-full shadow-sm">0 Entries</span>
+                </div>
+                <div id="expensesList" class="flex flex-col relative"></div>
+            </div>
+        </div>
+
+        <!-- TAB 3: FRIENDS / DIRECTORY -->
+        <div id="tab-friends" class="tab-content hidden space-y-5">
+            <div class="soft-panel p-6 overflow-hidden relative">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Add Friend</h3>
+                    <button onclick="openModal('importRosterModal')" class="pastel-btn-outline px-3 py-1.5 flex items-center space-x-1.5 text-[10px]" style="color: #6366f1; border-color: #6366f1;">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <span>Import Group</span>
+                    </button>
+                </div>
+                
+                <form id="friendForm" onsubmit="handleAddFriend(event)">
+                    <div class="flex items-center p-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus-within:ring-2 focus-within:ring-sky-200 transition-all">
+                        <div class="relative">
+                            <button type="button" onclick="document.getElementById('emojiPicker').classList.toggle('hidden')" id="friendEmojiBtn" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-slate-700 rounded-xl text-lg hover:bg-slate-100 transition shadow-sm flex-shrink-0 z-20 relative">
+                                🤖
+                            </button>
+                            <div id="emojiPicker" class="hidden absolute top-12 left-0 soft-panel p-2 grid grid-cols-4 gap-1 w-56 max-h-48 overflow-y-auto z-50 fade-in"></div>
+                        </div>
+                        <input type="text" id="friendName" required placeholder="Name (e.g. Alice)" class="flex-grow px-4 py-2 text-sm bg-transparent text-slate-800 dark:text-white focus:outline-none font-bold">
+                        <button type="submit" class="pastel-btn h-10 px-5 rounded-xl text-xs flex items-center space-x-1">
+                            <span>Add</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="soft-panel overflow-hidden flex flex-col sm:h-[420px] max-h-[60vh]">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 flex justify-between items-center sticky top-0 z-10">
+                    <h2 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Friends List</h2>
+                    <span class="text-[10px] text-slate-400 font-bold flex items-center space-x-1 uppercase">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path></svg>
+                        <span>Drag to Sort</span>
+                    </span>
+                </div>
+                <div id="friendsList" class="p-3 flex-grow overflow-y-auto overflow-x-hidden relative no-scrollbar"></div>
+            </div>
+
+            <div class="soft-panel p-6 space-y-5">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    <span id="syncStatusLabel" class="flex items-center text-amber-500">
+                        <span id="syncStatusDot" class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>
+                        Local Storage Only (Sign In to Sync)
+                    </span>
+                    <span>v2.Cloud</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/50">
+                    <button onclick="backupData()" class="pastel-btn-outline flex items-center justify-center space-x-1.5 px-3 py-2 text-[11px]" style="color: #64748b; border-color: #cbd5e1;">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                        <span>Backup</span>
+                    </button>
+                    <button onclick="document.getElementById('restoreInput').click()" class="pastel-btn-outline flex items-center justify-center space-x-1.5 px-3 py-2 text-[11px]" style="color: #64748b; border-color: #cbd5e1;">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                        <span>Restore</span>
+                    </button>
+                    <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreData(event)">
+                </div>
+                
+                <button onclick="requestResetApp()" class="w-full text-center text-xs text-rose-500 font-bold py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 transition uppercase tracking-widest">
+                    Wipe Database
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="addExpenseModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-[420px] fade-in flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800 flex-shrink-0 rounded-t-2xl">
+                <h3 id="expenseModalTitle" class="font-black tracking-widest text-sm text-slate-700 dark:text-white uppercase">Log Expense</h3>
+                <button onclick="closeModal('addExpenseModal')" class="text-slate-400 hover:text-slate-600 transition"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            
+            <div class="overflow-y-auto flex-grow relative no-scrollbar p-6 space-y-5 bg-slate-50/50 dark:bg-slate-900/50">
+                <form id="expenseForm" onsubmit="handleAddExpense(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">Description</label>
+                            <input type="text" id="expDescription" required oninput="autoCategorizeExpense()" placeholder="What was it for?" class="w-full px-4 py-2.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors">
+                        </div>
+                        <div class="sm:col-span-1">
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">Date</label>
+                            <input type="datetime-local" id="expDate" required class="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors cursor-pointer">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">Amount (₹)</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><span class="text-slate-400 text-sm font-bold">₹</span></div>
+                                <input type="number" id="expAmount" required min="0.01" step="0.01" oninput="calculateAdvancedSplits()" placeholder="0.00" class="w-full pl-8 pr-3 py-2.5 text-base font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="flex justify-between items-center text-xs font-bold text-slate-500 mb-1.5">
+                                <span>Category</span>
+                                <span id="autoCatIndicator" class="text-[9px] text-sky-600 bg-sky-100 px-1.5 rounded-full hidden font-bold uppercase">Auto</span>
+                            </label>
+                            <select id="expCategory" class="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors appearance-none cursor-pointer">
+                                <option value="Sustenance">🍔 Sustenance</option>
+                                <option value="Transit">🚗 Transit</option>
+                                <option value="Caffeine">☕ Caffeine</option>
+                                <option value="Liquor">🥃 Liquor</option>
+                                <option value="Entertainment">🍿 Entertainment</option>
+                                <option value="Groceries">🛒 Groceries</option>
+                                <option value="Accommodation">🏨 Accommodation</option>
+                                <option value="Bribes">💼 Bribes</option>
+                                <option value="Miscellaneous">📦 Misc</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="flex justify-between items-center text-xs font-bold text-slate-500 mb-1.5">
+                                <span>Paid By</span>
+                                <label class="flex items-center space-x-1 cursor-pointer">
+                                    <input type="checkbox" id="expMultiPayerToggle" onchange="toggleMultiPayer()" class="h-3.5 w-3.5 text-sky-500 rounded border-slate-300">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Multi</span>
+                                </label>
+                            </label>
+                            <select id="expPaidBy" class="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors appearance-none cursor-pointer"></select>
+                            <div id="multiPayerContainer" class="hidden space-y-1.5 max-h-32 overflow-y-auto bg-white/50 dark:bg-slate-800/50 p-2 rounded-xl border border-slate-200 dark:border-slate-700 no-scrollbar"></div>
+                            <p id="payerError" class="text-rose-500 text-xs mt-1.5 hidden font-bold"></p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">Split Type</label>
+                            <select id="expSplitType" onchange="splitTypeChanged()" class="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-sky-400 transition-colors appearance-none cursor-pointer">
+                                <option value="equal">Equally</option>
+                                <option value="shares">By Shares</option>
+                                <option value="percentages">By Percentage</option>
+                                <option value="exact">Exact Amounts</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">Split Between</label>
+                        <div class="bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-2 max-h-36 overflow-y-auto space-y-1 no-scrollbar" id="expSplitOptions"></div>
+                        <p id="splitError" class="text-rose-500 text-xs mt-1.5 hidden font-bold"></p>
+                    </div>
+
+                    <div id="liveReceiptPreview" class="hidden bg-sky-50 dark:bg-slate-800 border border-sky-100 dark:border-slate-700 rounded-xl p-3 shadow-inner">
+                        <div class="text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-2 text-center">Live Preview</div>
+                        <div id="liveReceiptLines" class="space-y-1 text-sm"></div>
+                    </div>
+
+                    <button type="submit" class="hidden"></button>
+                </form>
+            </div>
+            
+            <div class="px-6 py-4 flex justify-end space-x-3 border-t border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800 flex-shrink-0 rounded-b-2xl">
+                <button type="button" onclick="closeModal('addExpenseModal')" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 transition">Cancel</button>
+                <button type="button" onclick="document.getElementById('expenseForm').requestSubmit()" class="pastel-btn px-6 py-2">Save Expense</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advance Modal -->
+    <div id="addAdvanceModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm fade-in">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 rounded-t-2xl">
+                <h3 class="font-black tracking-widest text-sm uppercase text-emerald-600">Log Transfer</h3>
+                <button onclick="closeModal('addAdvanceModal')" class="text-slate-400 hover:text-slate-600 transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            
+            <form id="advanceForm" onsubmit="handleAddAdvance(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">From</label>
+                        <select id="advFrom" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none appearance-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">To</label>
+                        <select id="advTo" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none appearance-none"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5">Amount (₹)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span class="text-slate-400 text-sm font-bold">₹</span></div>
+                        <input type="number" id="advAmount" required min="0.01" step="0.01" placeholder="0.00" class="w-full pl-7 pr-3 py-2.5 text-base font-black bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none">
+                    </div>
+                </div>
+                
+                <div class="pt-2 flex justify-end space-x-3 mt-2">
+                    <button type="button" onclick="closeModal('addAdvanceModal')" class="px-4 py-2 text-xs font-bold text-slate-500 transition">Cancel</button>
+                    <button type="submit" class="pastel-btn px-6 py-2" style="background-color: #10b981;">Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="calculatorModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-[300px] fade-in">
+            <div class="px-5 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 rounded-t-2xl">
+                <h3 class="font-black tracking-widest text-xs uppercase text-sky-600">Calculator</h3>
+                <button onclick="closeModal('calculatorModal')" class="text-slate-400 hover:text-slate-600 transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            
+            <div class="p-5 space-y-4">
+                <div class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-right flex flex-col justify-end h-20">
+                    <div id="calcExpression" class="text-xs text-slate-400 truncate min-h-[16px]"></div>
+                    <div id="calcDisplay" class="text-3xl font-black text-slate-800 dark:text-white truncate">0</div>
+                </div>
+                
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="calcClear()" class="col-span-2 py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg font-black text-sm hover:bg-slate-300 transition">AC</button>
+                    <button onclick="calcDelete()" class="py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg font-black text-sm hover:bg-slate-300 transition">⌫</button>
+                    <button onclick="calcOp('/')" class="py-3 bg-sky-100 dark:bg-sky-900/40 text-sky-600 rounded-lg font-black text-lg hover:bg-sky-200 transition">÷</button>
+
+                    <button onclick="calcAppend('7')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">7</button>
+                    <button onclick="calcAppend('8')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">8</button>
+                    <button onclick="calcAppend('9')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">9</button>
+                    <button onclick="calcOp('*')" class="py-3 bg-sky-100 dark:bg-sky-900/40 text-sky-600 rounded-lg font-black text-lg hover:bg-sky-200 transition">×</button>
+
+                    <button onclick="calcAppend('4')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">4</button>
+                    <button onclick="calcAppend('5')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">5</button>
+                    <button onclick="calcAppend('6')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">6</button>
+                    <button onclick="calcOp('-')" class="py-3 bg-sky-100 dark:bg-sky-900/40 text-sky-600 rounded-lg font-black text-lg hover:bg-sky-200 transition">−</button>
+
+                    <button onclick="calcAppend('1')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">1</button>
+                    <button onclick="calcAppend('2')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">2</button>
+                    <button onclick="calcAppend('3')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">3</button>
+                    <button onclick="calcOp('+')" class="py-3 bg-sky-100 dark:bg-sky-900/40 text-sky-600 rounded-lg font-black text-lg hover:bg-sky-200 transition">+</button>
+
+                    <button onclick="calcAppend('0')" class="col-span-2 py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">0</button>
+                    <button onclick="calcAppend('.')" class="py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-bold text-lg hover:bg-slate-50 transition">.</button>
+                    <button onclick="calcEval()" class="py-3 pastel-btn rounded-lg font-black text-lg shadow-none hover:shadow-none transition">=</button>
+                </div>
+                
+                <div class="pt-2">
+                    <button onclick="useCalcResult()" class="pastel-btn w-full py-2.5 text-xs">Use in Expense</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Management Modals (Create Book, Roster, Delete Confirms) -->
+    <div id="createBookModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm fade-in">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 rounded-t-2xl">
+                <h3 class="font-black tracking-widest text-sm uppercase">New Ledger</h3>
+                <button onclick="closeModal('createBookModal')" class="text-slate-400 hover:text-slate-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <form id="createBookForm" onsubmit="handleCreateBook(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5">Ledger Name</label>
+                    <input type="text" id="newBookName" required placeholder="e.g. Goa Trip" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('createBookModal')" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
+                    <button type="submit" class="pastel-btn px-6 py-2">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="createRosterModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm fade-in">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 rounded-t-2xl">
+                <h3 id="createRosterModalTitle" class="font-black tracking-widest text-sm uppercase text-indigo-500">Create Group</h3>
+                <button onclick="closeModal('createRosterModal')" class="text-slate-400 hover:text-slate-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <form id="createRosterForm" onsubmit="handleCreateRoster(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5">Group Name</label>
+                    <input type="text" id="newRosterName" required placeholder="e.g. Apartment" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
+                </div>
+                <div>
+                    <label class="flex justify-between block text-xs font-bold text-slate-500 mb-1.5">
+                        <span>Members</span><span class="text-[9px] font-normal">Comma separated</span>
+                    </label>
+                    <textarea id="newRosterMembers" placeholder="Alice, Bob, Charlie" rows="2" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none resize-none"></textarea>
+                </div>
+                <label class="flex items-center space-x-2.5 cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <input type="checkbox" id="includeCurrentUsersToggle" checked class="h-4 w-4 text-indigo-500 rounded border-slate-300">
+                    <span class="text-xs font-bold text-slate-600">Include active ledger friends</span>
+                </label>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('createRosterModal')" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
+                    <button type="submit" class="pastel-btn px-6 py-2" style="background-color:#6366f1;">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Roster / Partial Settle / Modals -->
+    <div id="importRosterModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm fade-in flex flex-col max-h-[80vh]">
+            <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 rounded-t-2xl">
+                <h3 class="font-black tracking-widest text-sm uppercase text-indigo-500">Import Group</h3>
+                <button onclick="closeModal('importRosterModal')" class="text-slate-400 hover:text-slate-600"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <div id="emptyRosterMsg" class="hidden p-8 text-center">
+                <p class="text-sm font-bold text-slate-500">No saved groups found.</p>
+                <p class="text-xs text-slate-400 mt-1">Create them in the Ledgers tab.</p>
+            </div>
+            <div id="importRosterList" class="p-4 space-y-2 overflow-y-auto no-scrollbar"></div>
+        </div>
+    </div>
+
+    <div id="partialSettleModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 text-center fade-in">
+            <div class="mx-auto bg-emerald-100 text-emerald-600 h-16 w-16 rounded-full flex items-center justify-center mb-5">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <h3 class="text-lg font-black text-slate-800 mb-1">Settle Up</h3>
+            <p id="partialSettleDesc" class="text-sm text-slate-500 font-bold mb-6">Alice owes Bob ₹500</p>
+            
+            <div class="text-left mb-6">
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Amount to Settle</label>
+                <input type="number" id="partialSettleAmount" step="0.01" class="w-full text-center text-3xl font-black px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-400 transition">
+            </div>
+
+            <div class="flex space-x-3">
+                <button type="button" onclick="closeModal('partialSettleModal')" class="flex-1 py-2.5 text-xs font-bold text-slate-500 border border-slate-200 rounded-xl hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="executeSettlement()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color: #10b981;">Pay Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Deletes -->
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
+            <h3 class="text-lg font-black text-slate-800">Delete Expense?</h3>
+            <p class="text-sm text-slate-500 mt-2">This action removes the record and recalculates all balances.</p>
+            <div class="mt-6 flex space-x-3">
+                <button type="button" onclick="closeModal('deleteConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="executeDeleteExpense()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteBookConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
+            <h3 class="text-lg font-black text-slate-800">Delete Ledger?</h3>
+            <p class="text-sm text-slate-500 mt-2">Permanently delete <strong id="deleteBookTargetName" class="text-slate-800"></strong> and all its data?</p>
+            <div class="mt-6 flex space-x-3">
+                <button type="button" onclick="closeModal('deleteBookConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="executeDeleteBook()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteFriendConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
+            <h3 class="text-lg font-black text-slate-800">Remove Friend?</h3>
+            <p class="text-sm text-slate-500 mt-2">Remove <strong id="deleteFriendTargetName" class="text-slate-800"></strong> from this ledger?</p>
+            <div class="mt-6 flex space-x-3">
+                <button type="button" onclick="closeModal('deleteFriendConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="executeRemoveFriend()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="friendWarningModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
+            <div class="mx-auto bg-amber-100 text-amber-600 h-14 w-14 rounded-full flex items-center justify-center mb-5">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <h3 class="text-lg font-black text-slate-800">Cannot Remove</h3>
+            <div class="text-xs text-slate-600 mt-4 text-left bg-amber-50 p-3 rounded-xl border border-amber-100 max-h-32 overflow-y-auto" id="warningExpensesList"></div>
+            <div class="mt-6 flex">
+                <button type="button" onclick="closeModal('friendWarningModal')" class="pastel-btn w-full py-2.5 text-xs" style="background-color:#f59e0b;">Understood</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resetConfirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-8 fade-in text-center">
+            <div class="mx-auto bg-rose-100 text-rose-600 h-14 w-14 rounded-full flex items-center justify-center mb-5">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <h3 class="text-lg font-black text-slate-800">Wipe All Data?</h3>
+            <p class="text-sm text-slate-500 mt-2">This permanently deletes everything locally and in your cloud account.</p>
+            <div class="mt-6 flex space-x-3">
+                <button type="button" onclick="closeModal('resetConfirmModal')" class="flex-1 py-2.5 border border-slate-200 text-xs font-bold text-slate-500 rounded-xl hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="executeResetApp()" class="pastel-btn flex-1 py-2.5 text-xs" style="background-color:#ef4444;">Wipe Data</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="certificateModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[80] hidden items-center justify-center p-4">
+        <div class="soft-panel w-full max-w-sm p-10 fade-in border-4 border-double border-amber-200 text-center relative overflow-hidden bg-[#fffdf7]">
+            <h2 class="text-2xl font-black text-amber-500 tracking-wider uppercase mb-4">Settled</h2>
+            <div class="py-3">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Payer</p>
+                <h3 id="certPayerName" class="text-2xl font-black text-slate-800 mt-1">Name</h3>
+            </div>
+            <p id="certFunText" class="text-sm text-slate-600 mt-2 mb-6"></p>
+            <button type="button" onclick="closeModal('certificateModal')" class="pastel-btn w-full py-2.5 text-xs" style="background-color:#f59e0b;">Awesome</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDx9wtQcSy1e0TWG47gMox2E0hj8CIm1YQ",
+            authDomain: "split-expense-1683e.firebaseapp.com",
+            databaseURL: "https://split-expense-1683e-default-rtdb.firebaseio.com",
+            projectId: "split-expense-1683e",
+            storageBucket: "split-expense-1683e.firebasestorage.app",
+            messagingSenderId: "596444095454",
+            appId: "1:596444095454:web:003d03277b1fe87374734f",
+            measurementId: "G-JWY6CF0N8H"
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const fbAuth = getAuth(fbApp);
+        const fbDb = getDatabase(fbApp);
+        const fbProvider = new GoogleAuthProvider();
+        let currentCloudUser = null;
+        let cloudUnsubscribe = null;
+
+        const emojis = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦥','🐁','🐀','🐿','🦔','🐉','🐲','🌵','🎄','🌲','🌳','🌴','🌱','🌿','☘','🍀','🎍','🎋','🍃','🍂','🍁','🍄','🌾','💐','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌙','🌎','🌍','🌏','🪐','💫','⭐️','🌟','✨','⚡️','☄️','💥','🔥','🌪','🌈','☀️','🌤','⛅️','🌥','☁️','🌦','🌧','⛈','🌩','🌨','❄️','☃️','⛄️','🌬','💨','💧','💦','☔️','☂️','🌊','🌫'];
+        let currentEmoji = '😊';
+        let filterSavedOnly = false;
+        let editingExpenseId = null;
+        let deletingExpenseId = null;
+        let removingFriendId = null;
+        let deletingBookId = null;
+        let dragSrcEl = null;
+        let editingRosterIndex = null;
+        let dragRosterSrcEl = null;
+
+        let state = {
+            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [] }],
+            rosters: [],
+            currentBookId: 'b_default',
+            theme: 'light',
+            get users() { return (this.books.find(b => b.id === this.currentBookId) || this.books[0]).users || []; },
+            set users(val) { (this.books.find(b => b.id === this.currentBookId) || this.books[0]).users = val; },
+            get expenses() { return (this.books.find(b => b.id === this.currentBookId) || this.books[0]).expenses || []; },
+            set expenses(val) { (this.books.find(b => b.id === this.currentBookId) || this.books[0]).expenses = val; }
+        };
+
+        const getDefaultState = () => ({
+            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [] }],
+            rosters: [],
+            currentBookId: 'b_default',
+            theme: 'light'
+        });
+
+        function normalizeBooks(books) {
+            if (!Array.isArray(books) || books.length === 0) return getDefaultState().books;
+            return books.map(b => ({
+                id: b.id || 'b_' + Date.now(),
+                name: b.name || 'General Ledger',
+                users: Array.isArray(b.users) ? b.users : [],
+                expenses: Array.isArray(b.expenses) ? b.expenses.map(e => ({
+                    ...e,
+                    splitBetween: Array.isArray(e.splitBetween) ? e.splitBetween : [],
+                    payers: e.payers || {},
+                    splitConfigs: e.splitConfigs || {}
+                })) : []
+            }));
+        }
+
+        function normalizeRosters(rosters) {
+            if (!Array.isArray(rosters)) return [];
+            return rosters.map(r => ({
+                name: r.name || 'Group',
+                members: Array.isArray(r.members) ? r.members : []
+            }));
+        }
+
+        function updateAuthUI(user) {
+            const btnText = document.getElementById('authBtnText');
+            const dot = document.getElementById('authDot');
+            const statusLabel = document.getElementById('syncStatusLabel');
+            if (user) {
+                const firstName = (user.displayName || user.email || 'Synced').split(' ')[0];
+                if (btnText) btnText.textContent = firstName;
+                if (dot) dot.className = "h-2 w-2 rounded-full bg-emerald-500";
+                if (statusLabel) {
+                    statusLabel.className = "flex items-center text-emerald-500";
+                    statusLabel.innerHTML = `<span class="h-2 w-2 bg-emerald-500 rounded-full mr-2"></span>Cloud Sync Active (${user.email})`;
+                }
+            } else {
+                if (btnText) btnText.textContent = "Sign In";
+                if (dot) dot.className = "h-2 w-2 rounded-full bg-amber-400";
+                if (statusLabel) {
+                    statusLabel.className = "flex items-center text-amber-500";
+                    statusLabel.innerHTML = `<span class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>Local Storage Only (Sign In to Sync)`;
+                }
+            }
+        }
+
+        async function toggleAuth() {
+            if (currentCloudUser) {
+                await signOut(fbAuth);
+                showNotification("Signed out of Cloud Sync");
+            } else {
+                try {
+                    await signInWithPopup(fbAuth, fbProvider);
+                } catch (err) {
+                    showNotification("Sign-in failed: " + err.message, "error", 5000);
+                }
+            }
+        }
+
+        function initAppRouting() {
+            const localData = localStorage.getItem('accrualworld_pastel_state');
+            if (localData) {
+                try {
+                    const parsed = JSON.parse(localData);
+                    state.books = normalizeBooks(parsed.books);
+                    state.rosters = normalizeRosters(parsed.rosters);
+                    state.currentBookId = parsed.currentBookId || state.books[0].id;
+                    state.theme = parsed.theme || 'light';
+                } catch (e) {
+                    const def = getDefaultState();
+                    state.books = def.books; state.rosters = def.rosters; state.currentBookId = def.currentBookId; state.theme = def.theme;
+                }
+            }
+            
+            setupEmojiPicker();
+            renderBookSlider();
+            updateThemeUI(state.theme === 'dark');
+            renderAllTabs();
+
+            onAuthStateChanged(fbAuth, (user) => {
+                currentCloudUser = user;
+                updateAuthUI(user);
+
+                if (cloudUnsubscribe) {
+                    cloudUnsubscribe();
+                    cloudUnsubscribe = null;
+                }
+
+                if (user) {
+                    const userRef = ref(fbDb, `users/${user.uid}/accrualworld`);
+                    let isFirstSnapshot = true;
+
+                    cloudUnsubscribe = onValue(userRef, (snapshot) => {
+                        const cloudData = snapshot.val();
+                        if (cloudData) {
+                            state.books = normalizeBooks(cloudData.books);
+                            state.rosters = normalizeRosters(cloudData.rosters);
+                            state.currentBookId = state.books.some(b => b.id === cloudData.currentBookId)
+                                ? cloudData.currentBookId
+                                : state.books[0].id;
+                            if (cloudData.theme) {
+                                state.theme = cloudData.theme;
+                                updateThemeUI(state.theme === 'dark');
+                            }
+                            localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
+                                books: state.books, rosters: state.rosters, currentBookId: state.currentBookId, theme: state.theme
+                            }));
+                            renderBookSlider();
+                            renderAllTabs();
+                            if (isFirstSnapshot) showNotification("Synced with cloud");
+                        } else if (isFirstSnapshot) {
+                            // Upload existing local data on very first sign-in
+                            saveState();
+                            showNotification("Local data uploaded to cloud");
+                        }
+                        isFirstSnapshot = false;
+                    }, (err) => {
+                        showNotification("Cloud read error: Check Firebase Rules", "error", 5000);
+                    });
+                }
+            });
+        }
+
+        const formatMoney = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
+        const getUserById = (id) => state.users.find(u => u.id === id);
+        const getActiveBook = () => state.books.find(b => b.id === state.currentBookId) || state.books[0];
+        const getLocalDatetime = (iso = null) => { const d = iso ? new Date(iso) : new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
+        function saveState() {
+            const payload = {
+                books: state.books,
+                rosters: state.rosters,
+                currentBookId: state.currentBookId,
+                theme: state.theme,
+                updatedAt: new Date().toISOString()
+            };
+            localStorage.setItem('accrualworld_pastel_state', JSON.stringify(payload));
+            if (currentCloudUser) {
+                set(ref(fbDb, `users/${currentCloudUser.uid}/accrualworld`), payload)
+                    .catch(err => showNotification("Cloud save failed: " + err.message, "error"));
+            }
+            renderBookSlider();
+            renderAllTabs();
+        }
+
+        let toastTimeout;
+        function showNotification(message, type = 'success', duration = 3000, undoCb = null) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            const dot = document.getElementById('toastStatusDot');
+            const undo = document.getElementById('toastUndoBtn');
+            
+            if(type==='error') { 
+                dot.className="h-2.5 w-2.5 rounded-full bg-rose-500"; 
+                toast.classList.add('border-rose-200'); toast.classList.remove('border-sky-200');
+            } else { 
+                dot.className="h-2.5 w-2.5 rounded-full bg-sky-400"; 
+                toast.classList.add('border-sky-200'); toast.classList.remove('border-rose-200');
+            }
+            
+            if(undoCb) { undo.classList.remove('hidden'); undo.onclick=()=>{undoCb(); clearTimeout(toastTimeout); toast.classList.add('translate-y-24','opacity-0');};}
+            else undo.classList.add('hidden');
+
+            toast.classList.remove('translate-y-24', 'opacity-0'); toast.classList.add('translate-y-0', 'opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.remove('translate-y-0', 'opacity-100'); toast.classList.add('translate-y-24', 'opacity-0'); }, duration);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            state.theme = isDark ? 'dark' : 'light';
+            updateThemeUI(isDark);
+            saveState();
+        }
+
+        function updateThemeUI(isDark) {
+            const sunIcon = document.getElementById('sunIcon'), moonIcon = document.getElementById('moonIcon');
+            if (isDark) { document.documentElement.classList.add('dark'); sunIcon.classList.remove('hidden'); moonIcon.classList.add('hidden'); } 
+            else { document.documentElement.classList.remove('dark'); sunIcon.classList.add('hidden'); moonIcon.classList.remove('hidden'); }
+        }
+
+        function openModal(modalId) {
+            if (state.users.length === 0 && (modalId === 'addExpenseModal' || modalId === 'addAdvanceModal')) { showNotification("Add some friends first!", "error"); return; }
+            if (modalId === 'createRosterModal') { editingRosterIndex = null; const title = document.getElementById('createRosterModalTitle'); if(title) title.textContent = 'Create Group'; document.getElementById('createRosterForm').reset(); }
+            if(modalId === 'addExpenseModal' && !editingExpenseId) {
+                document.getElementById('expenseForm').reset();
+                document.getElementById('expenseModalTitle').textContent = 'Log Expense';
+                document.getElementById('expDate').value = getLocalDatetime();
+                document.getElementById('expMultiPayerToggle').checked = false; toggleMultiPayer();
+                
+                let lastSplits=null, lastType='equal', lastConfigs=null;
+                if(state.expenses.length>0) { const e = state.expenses[state.expenses.length-1]; if(e.category!=='Advance/Transfer'){ lastSplits=e.splitBetween; lastType=e.splitType; lastConfigs=e.splitConfigs; }}
+                populateFormOptions(lastSplits, lastType, lastConfigs);
+                document.getElementById('liveReceiptPreview').classList.add('hidden');
+            } else if (modalId === 'addAdvanceModal') {
+                if(state.users.length < 2) { showNotification("Requires at least 2 people", "error"); return; }
+                document.getElementById('advanceForm').reset();
+                const f = document.getElementById('advFrom'), t = document.getElementById('advTo'); f.innerHTML=''; t.innerHTML='';
+                state.users.forEach(u=>{ f.appendChild(new Option(u.name,u.id)); t.appendChild(new Option(u.name,u.id)); });
+                t.selectedIndex=1;
+            } else if (modalId === 'importRosterModal') renderImportRosterList();
+            
+            document.getElementById(modalId)?.classList.add('modal-active');
+        }
+
+        function closeModal(modalId) { document.getElementById(modalId)?.classList.remove('modal-active'); if(modalId==='addExpenseModal') editingExpenseId=null; }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-pill').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.remove('hidden');
+            const a = document.getElementById('btn-' + tabName); if(a) a.classList.add('active');
+            
+            if(tabName === 'portfolio') renderPortfolio();
+            if(tabName === 'dashboard') renderDashboard();
+            if(tabName === 'expenses') renderExpenses();
+            if(tabName === 'friends') renderFriends();
+        }
+
+        function switchBook(bookId) {
+            if (state.books.some(b => b.id === bookId)) {
+                state.currentBookId = bookId;
+                const dropdown = document.getElementById('bookDropdown'); if (dropdown) dropdown.value = bookId;
+                saveState(); switchTab('dashboard');
+            }
+        }
+
+        function setupEmojiPicker() {
+            const p = document.getElementById('emojiPicker'); if(!p) return; p.innerHTML='';
+            emojis.slice(0, 40).forEach(e => {
+                const b=document.createElement('button'); b.type='button'; b.className='text-2xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-lg transition'; b.textContent=e;
+                b.onclick=()=>{currentEmoji=e; document.getElementById('friendEmojiBtn').textContent=e; p.classList.add('hidden');}; p.appendChild(b);
+            });
+        }
+
+        function renderAllTabs() { renderPortfolio(); renderDashboard(); renderExpenses(); renderFriends(); }
+
+        function renderBookSlider() {
+            const dp = document.getElementById('bookDropdown'); if(!dp) return; dp.innerHTML = '';
+            state.books.forEach(b => dp.appendChild(new Option(b.name, b.id, false, b.id===state.currentBookId)));
+            const dBtn = document.getElementById('deleteBookBtn'); if(dBtn) dBtn.classList.toggle('hidden', state.books.length<=1);
+        }
+
+        function renderPortfolio() {
+            let total = 0; const grid = document.getElementById('portfolioBookGrid'); if(grid) grid.innerHTML='';
+            state.books.forEach((b, i) => {
+                const safeExpenses = b.expenses || [];
+                const bookT = safeExpenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+parseFloat(e.amount),0); total+=bookT;
+                const bdg = b.id===state.currentBookId ? `<span class="absolute top-4 right-4 bg-sky-100 text-sky-600 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest">Active</span>` : '';
+                grid.insertAdjacentHTML('beforeend', `<div onclick="switchBook('${b.id}')" class="soft-panel p-6 cursor-pointer group stagger-item" style="animation-delay:${i*0.05}s">${bdg}<h3 class="font-black text-sm text-slate-800 dark:text-white pr-16 truncate">${b.name}</h3><div class="flex items-center space-x-2 mt-1 text-[11px] text-slate-500 font-bold uppercase tracking-widest"><span>${(b.users || []).length} People</span><span class="text-slate-300">•</span><span>${safeExpenses.length} Expenses</span></div><div class="mt-4 text-2xl font-black text-sky-500 tracking-tight">${formatMoney(bookT)}</div></div>`);
+            });
+            const tEl=document.getElementById('globalTotalSpend'); if(tEl) tEl.textContent = formatMoney(total);
+            const cEl=document.getElementById('globalBookCount'); if(cEl) cEl.textContent = state.books.length;
+            const rEl=document.getElementById('globalRosterCount'); if(rEl) rEl.textContent = state.rosters.length;
+            renderRosters();
+        }
+
+        function renderRosters() {
+            const list = document.getElementById('rostersList'); if(!list) return; list.innerHTML='';
+            if(state.rosters.length===0){ list.innerHTML=`<div class="p-8 text-center text-sm text-slate-400 font-bold">No saved groups yet.</div>`; return; }
+            state.rosters.forEach((r,i)=>{
+                const div = document.createElement('div');
+                div.className = "group px-6 py-4 flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors stagger-item border-b border-slate-100 dark:border-slate-700/50 last:border-0";
+                div.style.animationDelay = `${i*0.05}s`;
+                div.draggable = true;
+                div.dataset.index = i;
+                div.addEventListener('dragstart', handleRosterDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleRosterDrop); div.addEventListener('dragend', handleDragEnd);
+                
+                div.innerHTML = `<div class="flex items-center flex-grow overflow-hidden"><div class="cursor-grab text-slate-300 hover:text-slate-400 active:cursor-grabbing p-1 mr-3"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="truncate pr-4 flex-grow"><h4 class="text-sm font-black text-slate-800 dark:text-white">${r.name}</h4><p class="text-[11px] text-slate-500 mt-0.5 truncate font-bold">${r.members.map(m=>m.emoji+' '+m.name).join(', ')}</p></div></div><div class="flex items-center space-x-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><button onclick="editRoster(${i})" class="p-2 text-slate-400 hover:text-sky-500 bg-white dark:bg-slate-700 rounded-lg shadow-sm transition" title="Edit Group"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="deleteRoster(${i})" class="p-2 text-slate-400 hover:text-rose-500 bg-white dark:bg-slate-700 rounded-lg shadow-sm transition" title="Delete Group"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+                list.appendChild(div);
+            });
+        }
+
+        function renderImportRosterList() {
+            const l=document.getElementById('importRosterList'), m=document.getElementById('emptyRosterMsg'); if(!l||!m)return; l.innerHTML='';
+            if(state.rosters.length===0){ m.classList.remove('hidden'); return; } m.classList.add('hidden');
+            state.rosters.forEach((r,i) => {
+                l.insertAdjacentHTML('beforeend', `<button onclick="importRoster(${i})" class="w-full text-left px-5 py-4 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-colors flex justify-between items-center group"><div class="truncate pr-3"><div class="text-sm font-black text-slate-800 dark:text-white">${r.name}</div><div class="text-[11px] text-slate-500 font-bold mt-0.5">${r.members.length} Members</div></div><div class="bg-white dark:bg-slate-600 p-2 rounded-lg text-indigo-500 shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></div></button>`);
+            });
+        }
+
+        function renderDashboard() {
+            const balances = calculateNetBalances(); const sets = calculateSettlements(balances);
+            document.getElementById('dashboardBookName').textContent = getActiveBook().name;
+            const tSpend = state.expenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+parseFloat(e.amount),0);
+            document.getElementById('totalGroupSpend').textContent = formatMoney(tSpend);
+            
+            renderAnalyticsChart();
+
+            const sl = document.getElementById('standingsList'); sl.innerHTML='';
+            if(state.users.length===0){ sl.innerHTML=`<div class="p-10 text-center text-sm text-slate-400 font-bold">No friends added yet.</div>`; } 
+            else {
+                state.users.forEach((u,i) => {
+                    const b=balances[u.id]||0; let tC='text-slate-600 dark:text-slate-300', sym='', sT='Settled', sBg='bg-slate-100 text-slate-600';
+                    if(b>0.01){ tC='text-emerald-500'; sym='+'; sT='Owed'; sBg='bg-emerald-50 text-emerald-600 border border-emerald-200'; }
+                    else if(b<-0.01){ tC='text-rose-500'; sT='Owes'; sBg='bg-rose-50 text-rose-600 border border-rose-200'; }
+                    
+                    let det=''; if(Math.abs(b)>0.01){ sets.filter(s=>s.from===u.id||s.to===u.id).forEach(s=>{ if(s.from===u.id) det+=`<div class="text-xs font-bold text-slate-500 flex justify-between py-2 border-b border-slate-100 dark:border-slate-700/50 last:border-0"><span>Owes <span class="text-slate-800 dark:text-slate-200">${getUserById(s.to)?.name}</span></span><span class="text-rose-500">${formatMoney(s.amount)}</span></div>`; if(s.to===u.id) det+=`<div class="text-xs font-bold text-slate-500 flex justify-between py-2 border-b border-slate-100 dark:border-slate-700/50 last:border-0"><span>Gets back from <span class="text-slate-800 dark:text-slate-200">${getUserById(s.from)?.name}</span></span><span class="text-emerald-500">${formatMoney(s.amount)}</span></div>`; }); }
+
+                    sl.insertAdjacentHTML('beforeend', `<div class="list-row border-b border-slate-100 dark:border-slate-700/50 last:border-0 stagger-item" style="animation-delay:${i*0.05}s"><div class="px-6 py-4 flex justify-between items-center cursor-pointer" onclick="document.getElementById('acc_${u.id}').classList.toggle('hidden')"><div class="flex items-center space-x-4"><div class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-sm">${u.emoji||'😊'}</div><div class="flex flex-col"><div class="flex items-center space-x-2"><h3 class="text-sm font-black text-slate-800 dark:text-white">${u.name}</h3><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${sBg}">${sT}</span></div></div></div><span class="text-base font-black tracking-tight ${tC}">${sym}${formatMoney(Math.abs(b))}</span></div><div id="acc_${u.id}" class="hidden px-16 pb-5 bg-slate-50/50 dark:bg-slate-800/30 shadow-inner">${det||'<div class="text-xs text-slate-400 font-bold pt-2">All settled up</div>'}</div></div>`);
+                });
+            }
+
+            const stL = document.getElementById('settlementsList'); stL.innerHTML='';
+            if(sets.length===0){ stL.innerHTML=`<div class="p-10 text-center flex flex-col items-center stagger-item"><div class="bg-emerald-50 text-emerald-500 h-14 w-14 rounded-full flex items-center justify-center mb-3"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg></div><p class="text-sm font-black text-slate-700 dark:text-white">All settled up</p></div>`; }
+            else {
+                sets.forEach((s,i) => {
+                    stL.insertAdjacentHTML('beforeend', `<div class="list-row px-6 py-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-700/50 last:border-0 stagger-item" style="animation-delay:${i*0.05}s"><div class="flex items-center space-x-2 truncate pr-2"><span class="font-black text-sm text-slate-800 dark:text-white truncate">${getUserById(s.from)?.name}</span><span class="text-slate-300"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg></span><span class="font-black text-sm text-slate-800 dark:text-white truncate">${getUserById(s.to)?.name}</span></div><div class="flex items-center space-x-2 flex-shrink-0"><button onclick="openPartialSettlement('${s.from}','${s.to}',${s.amount})" class="font-black text-sm text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-100 transition">${formatMoney(s.amount)}</button></div></div>`);
+                });
+            }
+        }
+
+        function renderAnalyticsChart() {
+            const cc=document.getElementById('analyticsChartContainer'), cl=document.getElementById('analyticsCategoriesList'); if(!cc||!cl)return;
+            let c={'Sustenance':0,'Transit':0,'Caffeine':0,'Liquor':0,'Entertainment':0,'Groceries':0,'Accommodation':0,'Bribes':0,'Miscellaneous':0}, t=0;
+            state.expenses.forEach(e=>{if(e.category!=='Advance/Transfer'){const a=parseFloat(e.amount)||0; c[e.category||'Sustenance']+=a; t+=a;}});
+            if(t===0){ cc.innerHTML=`<svg viewBox="0 0 100 100" class="w-32 h-32 opacity-10"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" class="text-slate-400" stroke-width="8"></circle></svg>`; cl.innerHTML=`<div class="text-xs text-slate-400 font-bold p-2 text-center">No data yet</div>`; return;}
+            const col={'Sustenance':'#fbcfe8','Transit':'#bae6fd','Caffeine':'#d9f99d','Liquor':'#e9d5ff','Entertainment':'#fca5a5','Groceries':'#fed7aa','Accommodation':'#a5f3fc','Bribes':'#e2e8f0','Miscellaneous':'#bbf7d0'};
+            const colD={'Sustenance':'#db2777','Transit':'#0284c7','Caffeine':'#65a30d','Liquor':'#9333ea','Entertainment':'#dc2626','Groceries':'#ea580c','Accommodation':'#0891b2','Bribes':'#475569','Miscellaneous':'#16a34a'};
+            let acc=0, svg='', h='';
+            Object.entries(c).forEach(([n,a])=>{ const p=(a/t)*100; if(p>0){ svg+=`<circle onclick="filterByCategory('${n}')" cx="50" cy="50" r="30" fill="none" stroke="${colD[n]}" stroke-width="12" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${100-acc+25}" class="transition-all duration-300 hover:stroke-width-[14px] cursor-pointer" stroke-linecap="round"></circle>`; acc+=p; h+=`<div onclick="filterByCategory('${n}')" class="flex items-center justify-between text-xs cursor-pointer hover:bg-white dark:hover:bg-slate-700 p-2 rounded-xl transition"><div class="flex items-center space-x-2.5"><span class="w-3 h-3 rounded-full" style="background-color:${col[n]}; border: 1px solid ${colD[n]}"></span><span class="text-slate-600 dark:text-slate-200 font-bold">${n}</span></div><span class="font-black text-slate-800 dark:text-white">${formatMoney(a)}</span></div>`; } });
+            cc.innerHTML=`<svg viewBox="0 0 100 100" class="w-36 h-36 transform hover:scale-105 transition duration-300"><circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" class="text-slate-100 dark:text-slate-700" stroke-width="12"></circle>${svg}</svg>`; cl.innerHTML=h;
+        }
+
+        function filterByCategory(c) { document.getElementById('expenseSearch').value=c; switchTab('expenses'); renderExpenses(); }
+
+        function renderExpenses() {
+            const list=document.getElementById('expensesList'); if(!list)return; list.innerHTML='';
+            const sv=document.getElementById('expenseSearch')?.value.toLowerCase()||'';
+            let fil=state.expenses; if(sv) fil=fil.filter(e=>e.description.toLowerCase().includes(sv)||(e.category&&e.category.toLowerCase().includes(sv)));
+            if(filterSavedOnly) fil=fil.filter(e=>e.isSaved);
+            const srt=fil.sort((a,b)=>new Date(b.date)-new Date(a.date));
+            if(document.getElementById('expenseCount')) document.getElementById('expenseCount').textContent = `${srt.length} Entries`;
+
+            if(srt.length===0){ list.innerHTML=`<div class="p-12 text-center"><p class="text-sm font-bold text-slate-400">No expenses found.</p></div>`; return; }
+
+            const colD={'Sustenance':'#db2777','Transit':'#0284c7','Caffeine':'#65a30d','Liquor':'#9333ea','Entertainment':'#dc2626','Groceries':'#ea580c','Accommodation':'#0891b2','Bribes':'#475569','Miscellaneous':'#16a34a','Advance/Transfer':'#059669'};
+            let curD='';
+            
+            srt.forEach((e,i) => {
+                const d=new Date(e.date), td=new Date(), yd=new Date(td); yd.setDate(yd.getDate()-1);
+                let dS=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+                if(d.toDateString()===td.toDateString()) dS="Today"; else if(d.toDateString()===yd.toDateString()) dS="Yesterday";
+                if(dS!==curD) { list.insertAdjacentHTML('beforeend', `<div class="sticky top-[200px] sm:top-[160px] z-20 bg-slate-50/90 dark:bg-slate-800/90 backdrop-blur-md border-y border-slate-100 dark:border-slate-700/50 px-6 py-2 text-xs font-bold text-slate-500 shadow-sm">${dS}</div>`); curD=dS; }
+
+                let pT="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) pT=`${Object.keys(e.payers).length} people`; else if(e.paidBy) pT=getUserById(e.paidBy)?.name||'Unknown';
+                const isS=e.description.startsWith('Settlement:')||e.category==='Advance/Transfer', tS=isS?'text-sky-600':'text-slate-800 dark:text-white';
+                const sB=e.isSaved?`<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600 border border-amber-200 ml-2 uppercase">Pinned</span>`:'';
+                const sC=e.isSaved?'text-amber-400 hover:text-amber-500':'text-slate-300 hover:text-amber-400';
+                const catC=colD[e.category||'Sustenance']||'#38bdf8';
+
+                list.insertAdjacentHTML('beforeend', `<div class="list-row px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 last:border-0 stagger-item bg-white/50 dark:bg-slate-800/30 group cursor-pointer" style="animation-delay:${i*0.02}s; border-left-color: ${catC};"><div class="flex items-center space-x-4 pr-2 overflow-hidden"><div class="bg-slate-50 dark:bg-slate-700 border border-slate-100 dark:border-slate-600 rounded-xl p-1.5 text-center w-12 flex-shrink-0 group-hover:bg-white transition-colors"><div class="text-[9px] text-slate-400 uppercase font-bold leading-none mb-1">${d.toLocaleString('en-us',{month:'short'})}</div><div class="text-sm text-slate-700 dark:text-slate-200 font-black leading-none">${d.getDate()}</div></div><div class="truncate"><h3 class="text-sm font-black leading-tight ${tS} truncate flex items-center">${e.description} ${sB}</h3><p class="text-[11px] text-slate-500 font-bold mt-1 truncate">Paid by ${pT}</p></div></div><div class="flex items-center space-x-3 flex-shrink-0"><div class="text-right"><div class="text-base font-black text-slate-800 dark:text-white">${formatMoney(e.amount)}</div></div><div class="flex space-x-1 border-l border-slate-100 dark:border-slate-700 pl-3 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><button onclick="toggleSaveExpense('${e.id}')" class="p-2 ${sC} bg-white dark:bg-slate-700 rounded-lg transition shadow-sm"><svg class="h-4 w-4" fill="${e.isSaved?'currentColor':'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg></button><button onclick="editExpense('${e.id}')" class="p-2 text-slate-400 hover:text-sky-500 bg-white dark:bg-slate-700 rounded-lg transition shadow-sm"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="confirmDeleteExpense('${e.id}')" class="p-2 text-slate-400 hover:text-rose-500 bg-white dark:bg-slate-700 rounded-lg transition shadow-sm"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div></div></div>`);
+            });
+        }
+
+        function renderFriends() {
+            const list=document.getElementById('friendsList'); if(!list)return; list.innerHTML='';
+            if(state.users.length===0){ 
+                list.innerHTML=`<div class="p-12 text-center text-sm font-bold text-slate-400">Directory is empty.</div>`; return; 
+            }
+            state.users.forEach((u,i)=>{
+                const div=document.createElement('div'); 
+                div.className="list-row group flex items-center justify-between p-3.5 mb-2 rounded-xl bg-white/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50 stagger-item relative"; 
+                div.style.animationDelay=`${i*0.04}s`; div.draggable=true; div.dataset.index=i;
+                div.addEventListener('dragstart', handleDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleDrop); div.addEventListener('dragend', handleDragEnd);
+                
+                div.innerHTML=`<div class="flex items-center space-x-4 ml-1"><div class="cursor-grab text-slate-300 hover:text-slate-400 active:cursor-grabbing p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-slate-50 dark:bg-slate-700 text-2xl h-12 w-12 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-600">${u.emoji||'😊'}</div><div class="flex flex-col"><span class="text-sm font-black text-slate-800 dark:text-white">${u.name}</span></div></div><button onclick="requestRemoveFriend('${u.id}')" class="opacity-100 sm:opacity-0 group-hover:opacity-100 p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
+                list.appendChild(div);
+            });
+        }
+
+        const calculateNetBalances = () => {
+            let b={}; state.users.forEach(u=>b[u.id]=0);
+            state.expenses.forEach(e=>{
+                const am=parseFloat(e.amount), cnt=e.splitBetween.length; if(cnt===0)return;
+                let sS={}, sumS=0, sP={}, sumP=0, sE={}, sumE=0;
+                e.splitBetween.forEach(id=>{ const v=e.splitConfigs?.[id]; if(e.splitType==='shares'){const s=parseFloat(v)||1; sS[id]=s; sumS+=s;} else if(e.splitType==='percentages'){const p=parseFloat(v)||(100/cnt); sP[id]=p; sumP+=p;} else if(e.splitType==='exact'){const ex=parseFloat(v)||(am/cnt); sE[id]=ex; sumE+=ex;} });
+                if(e.payers&&Object.keys(e.payers).length>0){ for(const [id,v] of Object.entries(e.payers)) if(b[id]!==undefined) b[id]+=parseFloat(v); } else if(e.paidBy&&b[e.paidBy]!==undefined) b[e.paidBy]+=am;
+                e.splitBetween.forEach(id=>{ if(b[id]===undefined)return; let d=0; if(e.splitType==='equal') d=am/cnt; else if(e.splitType==='shares') d=sumS>0?(am*(sS[id]/sumS)):0; else if(e.splitType==='percentages') d=sumP>0?(am*(sP[id]/100)):0; else if(e.splitType==='exact') d=sE[id]; b[id]-=d; });
+            }); return b;
+        };
+
+        const calculateSettlements = (nb) => {
+            let d=[], c=[]; for(const [id,bal] of Object.entries(nb)){ if(bal<-0.01) d.push({id,a:-bal}); if(bal>0.01) c.push({id,a:bal}); }
+            d.sort((a,b)=>b.a-a.a); c.sort((a,b)=>b.a-a.a);
+            let s=[], i=0, j=0;
+            while(i<d.length && j<c.length){ let db=d[i], cr=c[j], am=Math.min(db.a, cr.a); s.push({from:db.id, to:cr.id, amount:am}); db.a-=am; cr.a-=am; if(db.a<0.01) i++; if(cr.a<0.01) j++; }
+            return s;
+        };
+
+        function handleDragStart(e) { dragSrcEl=this; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/html', this.innerHTML); this.style.opacity='0.4'; }
+        function handleDragOver(e) { if(e.preventDefault)e.preventDefault(); e.dataTransfer.dropEffect='move'; this.classList.add('border-sky-300'); return false; }
+        function handleDragLeave(e) { this.classList.remove('border-sky-300'); }
+        function handleDrop(e) { if(e.stopPropagation)e.stopPropagation(); if(dragSrcEl!==this){ const s=parseInt(dragSrcEl.dataset.index), t=parseInt(this.dataset.index), u=state.users[s]; state.users.splice(s,1); state.users.splice(t,0,u); saveState(); } return false; }
+        function handleDragEnd(e) { this.style.opacity='1'; document.querySelectorAll('#friendsList>div, #rostersList>div').forEach(el=>el.classList.remove('border-sky-300')); }
+        function handleRosterDragStart(e) { dragRosterSrcEl=this; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/html', this.innerHTML); this.style.opacity='0.4'; }
+        function handleRosterDrop(e) { if(e.stopPropagation)e.stopPropagation(); if(dragRosterSrcEl!==this){ const s=parseInt(dragRosterSrcEl.dataset.index), t=parseInt(this.dataset.index), u=state.rosters[s]; state.rosters.splice(s,1); state.rosters.splice(t,0,u); saveState(); } return false; }
+
+        function autoCategorizeExpense() {
+            const d=document.getElementById('expDescription').value.toLowerCase(), s=document.getElementById('expCategory'), i=document.getElementById('autoCatIndicator');
+            const k={'uber':'Transit','taxi':'Transit','flight':'Transit','starbucks':'Caffeine','coffee':'Caffeine','beer':'Liquor','wine':'Liquor','movie':'Entertainment','hotel':'Accommodation','grocery':'Groceries'};
+            for(const [key,val] of Object.entries(k)){ if(d.includes(key)){ if(s.value!==val){ s.value=val; i.classList.remove('hidden'); } return; } } i.classList.add('hidden');
+        }
+
+        function toggleMultiPayer() {
+            const isM=document.getElementById('expMultiPayerToggle').checked, s=document.getElementById('expPaidBy'), c=document.getElementById('multiPayerContainer'); document.getElementById('payerError').classList.add('hidden');
+            if(isM){ s.classList.add('hidden'); c.classList.remove('hidden'); c.innerHTML=''; state.users.forEach(u=>{ c.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0"><label class="text-xs font-bold text-slate-600 truncate mr-2">${u.name}</label><div class="flex items-center space-x-1.5"><span class="text-xs text-slate-400 font-bold">₹</span><input type="number" id="payer_val_${u.id}" value="0" min="0" step="0.01" class="w-20 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-400 text-right"></div></div>`); }); }
+            else { s.classList.remove('hidden'); c.classList.add('hidden'); }
+        }
+
+        function splitTypeChanged() { calculateAdvancedSplits(); }
+
+        function calculateAdvancedSplits() {
+            const t=document.getElementById('expSplitType').value, am=parseFloat(document.getElementById('expAmount').value)||0;
+            const exCb=document.querySelectorAll('#expSplitOptions input[type="checkbox"]'), hasEx=exCb.length>0, cS={}; let tS=0;
+            exCb.forEach(cb=>{ cS[cb.value]=cb.checked; if(cb.checked)tS++; });
+            const sC={}; state.users.forEach(u=>{ const el=document.getElementById(`split_val_${u.id}`); if(el) sC[u.id]=parseFloat(el.value)||0; });
+            const o=document.getElementById('expSplitOptions'); if(!o)return; o.innerHTML=''; if(state.users.length===0)return;
+            if(!hasEx) tS=state.users.length;
+            
+            state.users.forEach(u=>{
+                const wc=hasEx?!!cS[u.id]:true; let h='';
+                if(wc){
+                    if(t==='shares'){ const sv=sC[u.id]!==undefined?sC[u.id]:1; h=`<div class="flex items-center space-x-1.5"><input type="number" id="split_val_${u.id}" value="${sv}" min="0.1" step="0.1" oninput="runSplitLiveAudit()" class="w-16 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"><span class="text-[10px] text-slate-400 font-bold">sh</span></div>`;}
+                    else if(t==='percentages'){ const sv=sC[u.id]!==undefined?sC[u.id]:(tS>0?(100/tS).toFixed(1):0); h=`<div class="flex items-center space-x-1.5"><input type="number" id="split_val_${u.id}" value="${sv}" min="0" max="100" step="0.1" oninput="runSplitLiveAudit()" class="w-16 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"><span class="text-[10px] text-slate-400 font-bold">%</span></div>`;}
+                    else if(t==='exact'){ const sv=sC[u.id]!==undefined?sC[u.id]:(tS>0?(am/tS).toFixed(2):0); h=`<div class="flex items-center space-x-1.5"><span class="text-[10px] text-slate-400 font-bold">₹</span><input type="number" id="split_val_${u.id}" value="${sv}" min="0" step="0.01" oninput="runSplitLiveAudit()" class="w-20 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"></div>`;}
+                }
+                o.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700/50 last:border-0"><div class="flex items-center"><input type="checkbox" id="split_${u.id}" value="${u.id}" ${wc?'checked':''} onchange="calculateAdvancedSplits()" class="h-4 w-4 text-sky-500 rounded border-slate-300 cursor-pointer"><label for="split_${u.id}" class="ml-2.5 block text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">${u.name}</label></div><div id="split_controls_${u.id}">${h}</div></div>`);
+            }); runSplitLiveAudit();
+        }
+
+        function runSplitLiveAudit() {
+            const t=document.getElementById('expSplitType').value, am=parseFloat(document.getElementById('expAmount').value)||0, cbs=document.querySelectorAll('#expSplitOptions input[type="checkbox"]:checked'), err=document.getElementById('splitError');
+            const pb=document.getElementById('liveReceiptPreview'), pl=document.getElementById('liveReceiptLines'); pl.innerHTML='';
+            if(cbs.length>0&&am>0) pb.classList.remove('hidden'); else pb.classList.add('hidden');
+            if(cbs.length===0){ err.textContent="Please select someone to split with."; err.classList.remove('hidden'); return false; }
+            let v=true, cA={};
+            if(t==='percentages'){ let s=0; cbs.forEach(cb=>{const val=parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0; s+=val; cA[cb.value]=am*(val/100);}); if(Math.abs(s-100)>0.1){err.textContent=`Total is ${s.toFixed(1)}% (needs to be 100%)`; err.classList.remove('hidden'); v=false;} else err.classList.add('hidden'); }
+            else if(t==='exact'){ let s=0; cbs.forEach(cb=>{const val=parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0; s+=val; cA[cb.value]=val;}); if(Math.abs(s-am)>0.05){err.textContent=`Total is ₹${s.toFixed(2)} (needs to be ₹${am.toFixed(2)})`; err.classList.remove('hidden'); v=false;} else err.classList.add('hidden'); }
+            else if(t==='shares'){ err.classList.add('hidden'); let s=0; cbs.forEach(cb=>{s+=parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0;}); cbs.forEach(cb=>{cA[cb.value]=s>0?am*((parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0)/s):0;}); }
+            else { err.classList.add('hidden'); cbs.forEach(cb=>{cA[cb.value]=am/cbs.length;}); }
+            if(v&&cbs.length>0&&am>0) cbs.forEach(cb=>{const u=getUserById(cb.value); if(u) pl.insertAdjacentHTML('beforeend', `<div class="flex justify-between text-xs font-bold text-sky-700 dark:text-sky-300 border-b border-sky-100 dark:border-slate-600 pb-1 pt-1 last:border-0 last:pb-0"><span>${u.name}</span><span class="font-black">${formatMoney(cA[u.id])}</span></div>`); });
+            else pb.classList.add('hidden');
+            return v;
+        }
+
+        function populateFormOptions(sU=null, lT='equal', lC=null) {
+            const pS=document.getElementById('expPaidBy'); pS.innerHTML=''; state.users.forEach(u=>pS.appendChild(new Option(u.name,u.id)));
+            document.getElementById('expSplitType').value=lT;
+            const o=document.getElementById('expSplitOptions'); o.innerHTML='';
+            state.users.forEach(u=>{ const iC=sU?sU.includes(u.id):true, sV=(lC&&lC[u.id]!==undefined)?lC[u.id]:''; o.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0"><div class="flex items-center"><input type="checkbox" id="split_${u.id}" value="${u.id}" ${iC?'checked':''} onchange="calculateAdvancedSplits()" class="h-4 w-4 text-sky-500 rounded border-slate-300 cursor-pointer"><label for="split_${u.id}" class="ml-2.5 block text-xs font-bold text-slate-700 cursor-pointer select-none">${u.name}</label></div><div id="split_controls_${u.id}"></div></div>`);
+                if(iC&&sV!=='') setTimeout(()=>{const c=document.getElementById(`split_controls_${u.id}`); if(c){ if(lT==='shares') c.innerHTML=`<div class="flex items-center space-x-1.5"><input type="number" id="split_val_${u.id}" value="${sV}" min="0.1" step="0.1" oninput="runSplitLiveAudit()" class="w-16 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"><span class="text-[10px] text-slate-400 font-bold">sh</span></div>`; else if(lT==='percentages') c.innerHTML=`<div class="flex items-center space-x-1.5"><input type="number" id="split_val_${u.id}" value="${sV}" min="0" max="100" step="0.1" oninput="runSplitLiveAudit()" class="w-16 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"><span class="text-[10px] text-slate-400 font-bold">%</span></div>`; else if(lT==='exact') c.innerHTML=`<div class="flex items-center space-x-1.5"><span class="text-[10px] text-slate-400 font-bold">₹</span><input type="number" id="split_val_${u.id}" value="${sV}" min="0" step="0.01" oninput="runSplitLiveAudit()" class="w-20 px-2 py-1 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none text-right"></div>`; }}, 0);
+            }); setTimeout(calculateAdvancedSplits, 10);
+        }
+
+        function handleAddExpense(e) {
+            e.preventDefault(); const d=document.getElementById('expDescription').value, am=parseFloat(document.getElementById('expAmount').value), c=document.getElementById('expCategory').value, t=document.getElementById('expSplitType').value, dt=document.getElementById('expDate').value||new Date().toISOString();
+            if(isNaN(am)||am<=0) { showNotification("Invalid amount", "error"); return; }
+            if(!runSplitLiveAudit()) return;
+            const sB=Array.from(document.querySelectorAll('#expSplitOptions input[type="checkbox"]:checked')).map(cb=>cb.value), sC={}; sB.forEach(id=>{const el=document.getElementById(`split_val_${id}`); if(el)sC[id]=parseFloat(el.value)||0;});
+            const isM=document.getElementById('expMultiPayerToggle').checked; let fP={}, pS='';
+            if(isM){ let tP=0; state.users.forEach(u=>{const el=document.getElementById(`payer_val_${u.id}`); if(el){const v=parseFloat(el.value)||0; if(v>0){fP[u.id]=v; tP+=v;}}}); if(Math.abs(tP-am)>0.05){document.getElementById('payerError').textContent=`Total paid is ₹${tP.toFixed(2)} (needs to be ₹${am.toFixed(2)})`; document.getElementById('payerError').classList.remove('hidden'); return;} pS='multi'; } else { pS=document.getElementById('expPaidBy').value; document.getElementById('payerError').classList.add('hidden'); }
+            
+            const nE={id:editingExpenseId||'e_'+Date.now(), description:d, amount:am, category:c, paidBy:pS, payers:fP, splitBetween:sB, splitType:t, splitConfigs:sC, date:new Date(dt).toISOString()};
+            if(editingExpenseId){ const ix=state.expenses.findIndex(x=>x.id===editingExpenseId); if(ix!==-1) state.expenses[ix]=nE; editingExpenseId=null; showNotification("Expense updated"); } else { state.expenses.push(nE); showNotification("Expense added"); }
+            closeModal('addExpenseModal'); saveState();
+        }
+
+        function handleAddAdvance(e) {
+            e.preventDefault(); const f=document.getElementById('advFrom').value, t=document.getElementById('advTo').value, am=parseFloat(document.getElementById('advAmount').value);
+            if(f===t){ showNotification("Cannot transfer to yourself", "error"); return; } if(isNaN(am)||am<=0){ showNotification("Invalid amount", "error"); return; }
+            state.expenses.push({id:'e_'+Date.now(), description:`Transfer`, amount:am, category:'Advance/Transfer', paidBy:f, payers:{}, splitBetween:[t], splitType:'exact', splitConfigs:{[t]:am}, date:new Date().toISOString()});
+            closeModal('addAdvanceModal'); saveState(); showNotification(`Transfer recorded`);
+        }
+
+        function handleCreateBook(e) { e.preventDefault(); const n=document.getElementById('newBookName').value.trim(); if(n){ const nB={id:'b_'+Date.now(), name:n, users:[], expenses:[]}; state.books.push(nB); state.currentBookId=nB.id; document.getElementById('newBookName').value=''; closeModal('createBookModal'); saveState(); switchTab('dashboard'); showNotification(`Ledger created`); } }
+        function requestDeleteBookInline(id) { deletingBookId=id; document.getElementById('deleteBookTargetName').textContent=state.books.find(b=>b.id===id)?.name; openModal('deleteBookConfirmModal'); }
+        function executeDeleteBook() { if(deletingBookId){ state.books=state.books.filter(b=>b.id!==deletingBookId); if(state.currentBookId===deletingBookId) state.currentBookId=state.books[0].id; deletingBookId=null; closeModal('deleteBookConfirmModal'); saveState(); switchTab('portfolio'); showNotification("Ledger deleted"); } }
+        
+        function handleCreateRoster(e) {
+            e.preventDefault(); const n=document.getElementById('newRosterName').value.trim(), mt=document.getElementById('newRosterMembers').value, ic=document.getElementById('includeCurrentUsersToggle').checked; if(!n)return;
+            let rm=[]; 
+            let existingMembers = editingRosterIndex !== null ? state.rosters[editingRosterIndex].members : [];
+            
+            if(mt.trim()){ 
+                mt.split(',').map(x=>x.trim()).filter(x=>x).forEach(nm=>{ 
+                    const existing = existingMembers.find(m => m.name.toLowerCase() === nm.toLowerCase());
+                    rm.push({name:nm, emoji: existing ? existing.emoji : (emojis[Math.floor(Math.random()*20)]||'😊')}); 
+                }); 
+            }
+            if(ic&&state.users.length>0){ 
+                state.users.forEach(u=>{ 
+                    if(!rm.some(x=>x.name.toLowerCase()===u.name.toLowerCase())) rm.push({name:u.name, emoji:u.emoji||'😊'}); 
+                }); 
+            }
+            if(rm.length===0){ showNotification("No members added", "error"); return; }
+            
+            if (editingRosterIndex !== null) {
+                state.rosters[editingRosterIndex] = {name:n, members:rm};
+                showNotification(`Group updated`);
+            } else {
+                state.rosters.push({name:n, members:rm}); 
+                showNotification(`Group saved`);
+            }
+            
+            closeModal('createRosterModal'); document.getElementById('createRosterForm').reset(); editingRosterIndex = null; saveState(); 
+        }
+
+        function editRoster(ix) {
+            editingRosterIndex = ix; const r = state.rosters[ix];
+            document.getElementById('newRosterName').value = r.name;
+            document.getElementById('newRosterMembers').value = r.members.map(m => m.name).join(', ');
+            document.getElementById('includeCurrentUsersToggle').checked = false;
+            const title = document.getElementById('createRosterModalTitle'); if(title) title.textContent = 'Edit Group';
+            openModal('createRosterModal');
+        }
+
+        function importRoster(ix) { const r=state.rosters[ix]; if(!r)return; r.members.forEach(m=>{ if(!state.users.some(u=>u.name===m.name)) state.users.push({id:'u_'+Date.now()+Math.random(), name:m.name, emoji:m.emoji}); }); closeModal('importRosterModal'); saveState(); showNotification(`Imported ${r.members.length} friends`); }
+        function deleteRoster(ix) { state.rosters.splice(ix,1); saveState(); showNotification("Group deleted"); }
+        function handleAddFriend(e) { e.preventDefault(); const n=document.getElementById('friendName').value.trim(); if(n){ state.users.push({id:'u_'+Date.now(), name:n, emoji:currentEmoji}); document.getElementById('friendForm').reset(); currentEmoji='😊'; document.getElementById('friendEmojiBtn').textContent='😊'; saveState(); showNotification(`${n} added`); } }
+        
+        function requestRemoveFriend(id) {
+            const u = getUserById(id); if (!u) return; const activeLogs = state.expenses.filter(e => e.paidBy === id || (e.payers && e.payers[id]) || e.splitBetween.includes(id));
+            if (activeLogs.length > 0) {
+                const wl = document.getElementById('warningExpensesList');
+                if (wl) wl.innerHTML = `<span class="text-amber-700 font-black block mb-2 text-xs">Cannot remove. Involved in ${activeLogs.length} expenses:</span>` + activeLogs.map(e => `<div class="truncate py-1.5 border-b border-amber-200/50 last:border-0">${e.description}</div>`).join('');
+                openModal('friendWarningModal');
+            } else { removingFriendId = id; const dft = document.getElementById('deleteFriendTargetName'); if(dft) dft.textContent = u.name; openModal('deleteFriendConfirmModal'); }
+        }
+
+        function executeRemoveFriend() { if(removingFriendId){ state.users=state.users.filter(u=>u.id!==removingFriendId); removingFriendId=null; closeModal('deleteFriendConfirmModal'); saveState(); showNotification("Friend removed"); } }
+        function requestResetApp() { openModal('resetConfirmModal'); }
+        function executeResetApp() { state.books = [{id:'b_default', name:'General Ledger', users:[], expenses:[]}]; state.rosters = []; state.currentBookId = 'b_default'; closeModal('resetConfirmModal'); saveState(); showNotification("Data wiped", "error"); }
+
+        function executeDeleteExpense() { if(deletingExpenseId){ const d=state.expenses.find(e=>e.id===deletingExpenseId); state.expenses=state.expenses.filter(e=>e.id!==deletingExpenseId); deletingExpenseId=null; closeModal('deleteConfirmModal'); saveState(); showNotification("Expense deleted", "success", 5000, ()=>{state.expenses.push(d); saveState(); showNotification("Undo successful");}); } }
+        function confirmDeleteExpense(id) { deletingExpenseId = id; openModal('deleteConfirmModal'); }
+        
+        function editExpense(id) {
+            const e = state.expenses.find(x => x.id === id); if (!e) return;
+            editingExpenseId = id;
+            if (e.category === 'Advance/Transfer') { showNotification("Cannot edit a transfer here", "error"); editingExpenseId = null; return; }
+            document.getElementById('expenseModalTitle').textContent = 'Edit Expense'; document.getElementById('expDescription').value = e.description; document.getElementById('expAmount').value = e.amount; document.getElementById('expCategory').value = e.category; document.getElementById('expDate').value = e.date ? getLocalDatetime(e.date) : getLocalDatetime(); document.getElementById('expSplitType').value = e.splitType;
+            const isMulti = e.payers && Object.keys(e.payers).length > 0; document.getElementById('expMultiPayerToggle').checked = isMulti; toggleMultiPayer();
+            if (isMulti) { Object.entries(e.payers).forEach(([uid, val]) => { const el = document.getElementById(`payer_val_${uid}`); if (el) el.value = val; }); } else { document.getElementById('expPaidBy').value = e.paidBy; }
+            populateFormOptions(e.splitBetween, e.splitType, e.splitConfigs); openModal('addExpenseModal');
+        }
+
+        function toggleSaveExpense(id) { const e = state.expenses.find(x => x.id === id); if(e) { e.isSaved = !e.isSaved; saveState(); } }
+        function toggleSavedFilter() { filterSavedOnly = !filterSavedOnly; const btn = document.getElementById('filterSavedBtn'), txt = document.getElementById('savedFilterText'); if(filterSavedOnly) { btn.className = "flex-1 sm:flex-none px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-amber-50 text-amber-600 border border-amber-200 rounded-xl transition shadow-sm"; if(txt) txt.textContent = "Pinned Only"; } else { btn.className = "flex-1 sm:flex-none px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-sm"; if(txt) txt.textContent = "Pinned"; } renderExpenses(); }
+
+        let activeSettlement=null;
+        function openPartialSettlement(f,t,am) { activeSettlement={f,t,am}; document.getElementById('partialSettleDesc').textContent=`${getUserById(f).name} owes ${getUserById(t).name} ${formatMoney(am)}`; const i=document.getElementById('partialSettleAmount'); i.max=am; i.value=am; openModal('partialSettleModal'); }
+        function executeSettlement() {
+            if(!activeSettlement)return; const am=parseFloat(document.getElementById('partialSettleAmount').value); if(isNaN(am)||am<=0){showNotification("Invalid amount", "error"); return;}
+            state.expenses.push({id:'e_'+Date.now(), description:`Settlement: ${getUserById(activeSettlement.f).name} paid ${getUserById(activeSettlement.t).name}`, amount:am, category:'Advance/Transfer', paidBy:activeSettlement.f, payers:{}, splitBetween:[activeSettlement.t], splitType:'equal', splitConfigs:{}, date:new Date().toISOString()});
+            document.getElementById('certPayerName').textContent=getUserById(activeSettlement.f).name; document.getElementById('certFunText').textContent=`For paying back ${formatMoney(am)}.`; closeModal('partialSettleModal'); activeSettlement=null; saveState(); openModal('certificateModal');
+        }
+
+        function exportLedgerToCSV() {
+            if(state.expenses.length===0){ showNotification("No expenses to export","error"); return; }
+            let csv="\uFEFFDate,Description,Amount,Category,Paid_By,Split_Between,Status\n";
+            state.expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=e.description.replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=e.splitBetween.map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}","${e.isSaved?'Pinned':''}"\n`; });
+            const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`AccrualWorld_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+        }
+        function backupData() { const d="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({books:state.books, rosters:state.rosters, currentBookId:state.currentBookId, theme:state.theme})); const a=document.createElement('a'); a.href=d; a.download=`Backup_${new Date().toISOString().split('T')[0]}.json`; a.click(); showNotification("Backup saved"); }
+        function restoreData(e) { const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=(ev)=>{ try{ const p=JSON.parse(ev.target.result); state.books=normalizeBooks(p.books); state.rosters=normalizeRosters(p.rosters); state.currentBookId=p.currentBookId||state.books[0].id; state.theme=p.theme||'light'; saveState(); showNotification("Data restored successfully"); }catch(err){ showNotification("Invalid backup file","error"); } }; r.readAsText(f); e.target.value=''; }
+
+        async function shareSettlements() {
+            const p=document.getElementById('settlementsPanel'); if(!p)return; showNotification("Generating image...");
+            try{ const c=await html2canvas(p, {backgroundColor:document.documentElement.classList.contains('dark')?'#1e293b':'#ffffff', scale:2}); c.toBlob(async b=>{ if(!b)return; const f=new File([b],"Settlements.png",{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) { try{ await navigator.share({files:[f]}); }catch(e){} } else { const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='Settlements.png'; a.click(); } }); } catch(e){ showNotification("Error generating image","error"); }
+        }
+        function copyTextSummary() {
+            const b=calculateNetBalances(), s=calculateSettlements(b); if(s.length===0){ showNotification("No balances to settle", "error"); return; }
+            let t="*Settlements*\n\n"; s.forEach(x=>{ t+=`• ${getUserById(x.from).name} owes ${getUserById(x.to).name}: ₹${x.amount.toFixed(2)}\n`; });
+            const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); showNotification("Copied to clipboard");
+        }
+
+        let calcCurrentVal='0', calcPrevVal='', calcOperator=null, calcResetDisplay=false;
+        function updateCalcDisplay() { const disp = document.getElementById('calcDisplay'), expr = document.getElementById('calcExpression'); if (disp) disp.textContent = calcCurrentVal; if (expr) expr.textContent = calcOperator ? `${calcPrevVal} ${calcOperator}` : ''; }
+        function openCalculator(){calcClear(); openModal('calculatorModal');}
+        function calcAppend(n){if(calcCurrentVal==='0'||calcResetDisplay){calcCurrentVal=n; calcResetDisplay=false;}else{if(n==='.'&&calcCurrentVal.includes('.'))return; calcCurrentVal+=n;} updateCalcDisplay();}
+        function calcOp(op){if(calcOperator!==null&&!calcResetDisplay)calcEval(); calcPrevVal=calcCurrentVal; calcOperator=op; calcResetDisplay=true; updateCalcDisplay();}
+        function calcEval(){if(!calcOperator||calcResetDisplay)return; let p=parseFloat(calcPrevVal), c=parseFloat(calcCurrentVal), r=0; if(calcOperator==='+')r=p+c; if(calcOperator==='-')r=p-c; if(calcOperator==='*')r=p*c; if(calcOperator==='/')r=c!==0?p/c:0; calcCurrentVal=parseFloat(r.toFixed(2)).toString(); calcOperator=null; calcPrevVal=''; calcResetDisplay=true; updateCalcDisplay();}
+        function calcClear(){calcCurrentVal='0'; calcPrevVal=''; calcOperator=null; updateCalcDisplay();}
+        function calcDelete(){if(calcResetDisplay)return; calcCurrentVal=calcCurrentVal.length<=1?'0':calcCurrentVal.slice(0,-1); updateCalcDisplay();}
+        function useCalcResult() { const amtInput = document.getElementById('expAmount'); if (amtInput) { amtInput.value = calcCurrentVal; calculateAdvancedSplits(); } closeModal('calculatorModal'); }
+        function logoClicked() {}
+
+        Object.assign(window, {
+            toggleAuth, switchTab, switchBook, toggleTheme, openModal, closeModal, requestDeleteBookInline,
+            handleAddExpense, autoCategorizeExpense, calculateAdvancedSplits, toggleMultiPayer,
+            splitTypeChanged, runSplitLiveAudit, handleAddAdvance, handleCreateBook,
+            handleCreateRoster, editRoster, importRoster, deleteRoster, handleAddFriend, executeDeleteExpense,
+            executeDeleteBook, executeRemoveFriend, executeResetApp, requestRemoveFriend,
+            requestResetApp, openPartialSettlement, executeSettlement, exportLedgerToCSV,
+            backupData, restoreData, shareSettlements, copyTextSummary, renderExpenses,
+            toggleSavedFilter, filterByCategory, toggleSaveExpense, editExpense, confirmDeleteExpense,
+            openCalculator, calcAppend, calcOp, calcEval, calcClear, calcDelete, useCalcResult, logoClicked
+        });
+        
+        window.addEventListener('DOMContentLoaded', initAppRouting);
+    </script>
+</body>
+</html>
