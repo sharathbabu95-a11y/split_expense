@@ -441,7 +441,7 @@
                     <div class="flex items-center gap-2">
                         <div class="relative">
                             <button type="button" onclick="document.getElementById('emojiPicker').classList.toggle('hidden')" id="friendEmojiBtn" class="h-11 w-11 flex items-center justify-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xl flex-shrink-0">😊</button>
-                            <div id="emojiPicker" class="hidden absolute top-13 left-0 fin-card p-2.5 grid grid-cols-5 gap-1 w-60 max-h-48 overflow-y-auto z-50 shadow-xl"></div>
+                            <div id="emojiPicker" class="hidden absolute top-14 left-0 fin-card p-2.5 grid grid-cols-5 gap-1 w-60 max-h-48 overflow-y-auto z-50 shadow-xl"></div>
                         </div>
                         <input type="text" id="friendName" required placeholder="Friend's name" class="fin-input flex-grow px-3.5 py-2.5 text-sm font-medium">
                         <button type="submit" class="btn-primary h-11 px-5 text-xs">Add</button>
@@ -982,9 +982,9 @@
         let dragSrcEl = null;
         let editingRosterIndex = null;
         let currentReceiptBase64 = null;
-
-        const encodeEmailKey = (email) => email.trim().toLowerCase().replace(/\./g, ',');
+        const encodeEmailKey = (email) => email.trim().toLowerCase().replace(/[.$#\[\]\/]/g, ',');
         const decodeEmailKey = (key) => key.replace(/,/g, '.');
+        const sanitizeDbKey = (key) => String(key || 'item').replace(/[.$#\[\]\/]/g, '_');
 
         let state = {
             books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [], activity: [], invitedEmails: {}, members: {} }],
@@ -1079,36 +1079,48 @@
             if (!Array.isArray(book.activity)) book.activity = [];
             book.activity.unshift(entry);
             if (book.activity.length > 40) book.activity = book.activity.slice(0, 40);
-            if (currentCloudUser) {
-                set(ref(fbDb, `ledgers/${book.id}/activity/${entry.id}`), entry).catch(() => {});
-            }
         }
 
-        function syncLedgerToCloud(book, actionDescription = null) {
+        async function syncLedgerToCloud(book, actionDescription = null) {
             if (!book) book = getActiveBook();
             if (!Array.isArray(book.users)) book.users = [];
             if (!Array.isArray(book.expenses)) book.expenses = [];
+            if (!Array.isArray(book.activity)) book.activity = [];
+
             if (currentCloudUser && book.id === 'b_default') {
                 const newId = 'b_' + currentCloudUser.uid.slice(0, 8) + '_' + Date.now();
                 if (state.currentBookId === 'b_default') state.currentBookId = newId;
                 book.id = newId;
             }
+
             if (actionDescription) logActivity(book, actionDescription);
             persistLocalCache();
             renderBookSlider();
             renderAllTabs();
 
-            if (!currentCloudUser) return;
+            if (!currentCloudUser) return true;
 
             const usersMap = {};
-            book.users.forEach((u, idx) => { usersMap[u.id] = { ...u, order: idx }; });
+            book.users.forEach((u, idx) => {
+                const safeUid = sanitizeDbKey(u.id);
+                usersMap[safeUid] = { ...u, id: safeUid, order: idx };
+            });
             const expensesMap = {};
-            book.expenses.forEach(e => { expensesMap[e.id] = e; });
+            book.expenses.forEach(e => {
+                const safeEid = sanitizeDbKey(e.id);
+                expensesMap[safeEid] = { ...e, id: safeEid };
+            });
+            const activityMap = {};
+            book.activity.slice(0, 40).forEach(a => {
+                const safeAid = sanitizeDbKey(a.id);
+                activityMap[safeAid] = { ...a, id: safeAid };
+            });
 
             const membersMap = { ...(book.members || {}) };
-            membersMap[currentCloudUser.uid] = {
-                name: currentCloudUser.displayName || currentCloudUser.email,
-                email: currentCloudUser.email
+            const safeAuthUid = sanitizeDbKey(currentCloudUser.uid);
+            membersMap[safeAuthUid] = {
+                name: currentCloudUser.displayName || currentCloudUser.email || 'Member',
+                email: currentCloudUser.email || ''
             };
             book.members = membersMap;
 
@@ -1117,35 +1129,39 @@
                 name: book.name,
                 users: usersMap,
                 expenses: expensesMap,
+                activity: activityMap,
                 invitedEmails: book.invitedEmails || {},
                 members: membersMap
             };
 
-            set(ref(fbDb, `ledgers/${book.id}`), ledgerPayload)
-                .then(() => {
-                    subscribeToLedger(book.id);
-                    return set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers/${book.id}`), true)
-                        .catch(err => {
-                            showNotification(`Sync error at userIndex/${currentCloudUser.uid}/ledgers/${book.id}: ${err.message}`, "error", 5000);
-                        });
-                })
-                .catch(err => {
-                    showNotification(`Sync error at ledgers/${book.id}: ${err.message}`, "error", 5000);
-                });
+            try {
+                await set(ref(fbDb, `ledgers/${sanitizeDbKey(book.id)}`), ledgerPayload);
+                await set(ref(fbDb, `userIndex/${safeAuthUid}/ledgers/${sanitizeDbKey(book.id)}`), true);
+                subscribeToLedger(book.id);
+                return true;
+            } catch (err) {
+                console.error("Cloud sync error:", err);
+                showNotification(`Cloud Sync Error (${book.name}): ${err.message}`, "error", 5000);
+                return false;
+            }
         }
 
         function syncUserMetaToCloud() {
             persistLocalCache();
             if (!currentCloudUser) return;
             const ledgerIds = {};
-            state.books.forEach(b => { ledgerIds[b.id] = true; });
+            state.books.forEach(b => {
+                if (b.id && b.id !== 'b_default') ledgerIds[b.id] = true;
+            });
             set(ref(fbDb, `userIndex/${currentCloudUser.uid}/rosters`), state.rosters).catch(() => {});
             set(ref(fbDb, `userIndex/${currentCloudUser.uid}/theme`), state.theme).catch(() => {});
-            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), ledgerIds).catch(() => {});
+            if (Object.keys(ledgerIds).length > 0) {
+                set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), ledgerIds).catch(() => {});
+            }
         }
 
         function subscribeToLedger(ledgerId) {
-            if (ledgerListeners[ledgerId]) return;
+            if (!ledgerId || ledgerId === 'b_default' || ledgerListeners[ledgerId]) return;
             const lRef = ref(fbDb, `ledgers/${ledgerId}`);
             ledgerListeners[ledgerId] = onValue(lRef, (snap) => {
                 const val = snap.val();
@@ -1153,13 +1169,27 @@
                 const norm = normalizeBook(val, ledgerId);
                 norm.users.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
                 const idx = state.books.findIndex(b => b.id === ledgerId);
-                if (idx !== -1) state.books[idx] = norm;
-                else state.books.push(norm);
+                if (idx !== -1) {
+                    state.books[idx] = norm;
+                } else {
+                    state.books.push(norm);
+                }
+
+                // Remove empty b_default placeholder if real cloud ledgers exist
+                if (state.books.length > 1) {
+                    const defIdx = state.books.findIndex(b => b.id === 'b_default' && b.users.length === 0 && b.expenses.length === 0);
+                    if (defIdx !== -1) {
+                        state.books.splice(defIdx, 1);
+                        if (state.currentBookId === 'b_default') state.currentBookId = state.books[0].id;
+                    }
+                }
 
                 persistLocalCache();
                 renderBookSlider();
                 renderAllTabs();
                 processRecurringExpenses(norm);
+            }, (err) => {
+                console.warn("Ledger read warning:", ledgerId, err.message);
             });
         }
 
@@ -1258,7 +1288,8 @@
                     await acceptPendingInvite(user);
 
                     const uIdxRef = ref(fbDb, `userIndex/${user.uid}`);
-                    onValue(uIdxRef, (snap) => {
+                    try {
+                        const snap = await get(uIdxRef);
                         const idxData = snap.val();
                         const remoteLedgerIds = idxData ? Object.keys(idxData.ledgers || {}) : [];
 
@@ -1268,27 +1299,34 @@
                         }
 
                         if (remoteLedgerIds.length > 0) {
-                            // Cloud account already has ledgers: replace local cache completely so offline placeholders never duplicate
-                            const hasLocalUnsyncedData = state.books.some(b => b.id === 'b_default' && (b.users.length > 0 || b.expenses.length > 0));
-                            if (!hasLocalUnsyncedData) {
-                                state.books = [];
-                            }
+                            const localUnsynced = state.books.filter(b => b.id === 'b_default' && (b.users.length > 0 || b.expenses.length > 0));
+                            state.books = [...localUnsynced];
                             remoteLedgerIds.forEach(id => subscribeToLedger(id));
+                            if (localUnsynced.length > 0) {
+                                for (const b of localUnsynced) {
+                                    await syncLedgerToCloud(b, "synced local ledger");
+                                }
+                            }
                             if (!remoteLedgerIds.includes(state.currentBookId) && remoteLedgerIds[0]) {
                                 state.currentBookId = remoteLedgerIds[0];
                             }
                         } else {
-                            // Brand new cloud user: migrate current local books once
-                            const booksToMigrate = [...state.books];
-                            booksToMigrate.forEach(b => {
-                                if (b.id === 'b_default') b.id = 'b_' + user.uid.slice(0, 6) + '_' + Date.now();
-                                syncLedgerToCloud(b, "created ledger");
-                            });
+                            // Brand new cloud user: migrate current local books cleanly once
+                            const booksToMigrate = state.books.map(b => ({
+                                ...b,
+                                id: b.id === 'b_default' ? ('b_' + user.uid.slice(0, 8) + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)) : b.id
+                            }));
+                            state.books = booksToMigrate;
                             if (booksToMigrate[0]) state.currentBookId = booksToMigrate[0].id;
+                            for (const b of booksToMigrate) {
+                                await syncLedgerToCloud(b, "created ledger");
+                            }
                             syncUserMetaToCloud();
                             showNotification("Cloud sync enabled");
                         }
-                    }, { onlyOnce: true });
+                    } catch (err) {
+                        showNotification("Failed to load cloud profile: " + err.message, "error", 5000);
+                    }
                 } else {
                     // Signed out: isolate offline storage from cloud ledgers
                     Object.values(ledgerListeners).forEach(unsub => { if (typeof unsub === 'function') unsub(); });
@@ -1517,7 +1555,13 @@
             const p = document.getElementById('emojiPicker'); if(!p) return; p.innerHTML='';
             emojis.forEach(e => {
                 const b=document.createElement('button'); b.type='button'; b.className='text-xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition'; b.textContent=e;
-                b.onclick=()=>{currentEmoji=e; document.getElementById('friendEmojiBtn').textContent=e; p.classList.add('hidden');}; p.appendChild(b);
+                b.onclick=(ev)=>{
+                    ev.stopPropagation();
+                    currentEmoji=e;
+                    document.getElementById('friendEmojiBtn').textContent=e;
+                    p.classList.add('hidden');
+                };
+                p.appendChild(b);
             });
         }
 
@@ -1574,7 +1618,7 @@
             if (sharedCount > 1) { sharedBadge.textContent = `${sharedCount} Collaborators`; sharedBadge.classList.remove('hidden'); }
             else { sharedBadge.classList.add('hidden'); }
 
-            const tSpend = state.expenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+parseFloat(e.amount),0);
+            const tSpend = state.expenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
             document.getElementById('totalGroupSpend').textContent = formatMoney(tSpend);
 
             // Personal Net Position
@@ -1761,14 +1805,43 @@
         }
 
         const calculateNetBalances = () => {
-            let b={}; state.users.forEach(u=>b[u.id]=0);
-            state.expenses.forEach(e=>{
-                const am=parseFloat(e.amount), cnt=e.splitBetween.length; if(cnt===0)return;
-                let sS={}, sumS=0, sP={}, sumP=0, sE={}, sumE=0;
-                e.splitBetween.forEach(id=>{ const v=e.splitConfigs?.[id]; if(e.splitType==='shares'){const s=parseFloat(v)||1; sS[id]=s; sumS+=s;} else if(e.splitType==='percentages'){const p=parseFloat(v)||(100/cnt); sP[id]=p; sumP+=p;} else if(e.splitType==='exact'){const ex=parseFloat(v)||(am/cnt); sE[id]=ex; sumE+=ex;} });
-                if(e.payers&&Object.keys(e.payers).length>0){ for(const [id,v] of Object.entries(e.payers)) if(b[id]!==undefined) b[id]+=parseFloat(v); } else if(e.paidBy&&b[e.paidBy]!==undefined) b[e.paidBy]+=am;
-                e.splitBetween.forEach(id=>{ if(b[id]===undefined)return; let d=0; if(e.splitType==='equal') d=am/cnt; else if(e.splitType==='shares') d=sumS>0?(am*(sS[id]/sumS)):0; else if(e.splitType==='percentages') d=sumP>0?(am*(sP[id]/100)):0; else if(e.splitType==='exact') d=sE[id]; b[id]-=d; });
-            }); return b;
+            const activeUsers = getActiveBook().users || [];
+            const activeExpenses = getActiveBook().expenses || [];
+            let b = {};
+            activeUsers.forEach(u => { b[u.id] = 0; });
+            activeExpenses.forEach(e => {
+                const am = parseFloat(e.amount) || 0;
+                const splitList = Array.isArray(e.splitBetween) ? e.splitBetween : [];
+                const cnt = splitList.length;
+                if (am <= 0 || cnt === 0) return;
+
+                let sS = {}, sumS = 0, sP = {}, sumP = 0, sE = {}, sumE = 0;
+                splitList.forEach(id => {
+                    const v = e.splitConfigs?.[id];
+                    if (e.splitType === 'shares') { const s = Math.max(0, parseFloat(v) || 1); sS[id] = s; sumS += s; }
+                    else if (e.splitType === 'percentages') { const p = Math.max(0, parseFloat(v) ?? (100 / cnt)); sP[id] = p; sumP += p; }
+                    else if (e.splitType === 'exact') { const ex = Math.max(0, parseFloat(v) || 0); sE[id] = ex; sumE += ex; }
+                });
+
+                if (e.payers && Object.keys(e.payers).length > 0) {
+                    for (const [id, v] of Object.entries(e.payers)) {
+                        if (b[id] !== undefined) b[id] += parseFloat(v) || 0;
+                    }
+                } else if (e.paidBy && b[e.paidBy] !== undefined) {
+                    b[e.paidBy] += am;
+                }
+
+                splitList.forEach(id => {
+                    if (b[id] === undefined) return;
+                    let d = 0;
+                    if (e.splitType === 'equal') d = am / cnt;
+                    else if (e.splitType === 'shares') d = sumS > 0 ? (am * ((sS[id] || 0) / sumS)) : (am / cnt);
+                    else if (e.splitType === 'percentages') d = sumP > 0 ? (am * ((sP[id] || 0) / sumP)) : (am / cnt);
+                    else if (e.splitType === 'exact') d = sumE > 0 ? (sE[id] || 0) : (am / cnt);
+                    b[id] -= d;
+                });
+            });
+            return b;
         };
 
         const calculateSettlements = (nb) => {
@@ -1897,22 +1970,34 @@
             showNotification("Transfer recorded");
         }
 
-        function handleCreateBook(e) {
+        async function handleCreateBook(e) {
             e.preventDefault();
-            const n=document.getElementById('newBookName').value.trim();
-            if(!n) return;
-            const nB={
-                id:'b_' + (currentCloudUser ? currentCloudUser.uid.slice(0, 5) + '_' : '') + Date.now(),
-                name:n, users:[], expenses:[], activity:[], invitedEmails:{}, members:{}
+            const n = document.getElementById('newBookName').value.trim();
+            if (!n) return;
+            const newId = 'b_' + (currentCloudUser ? currentCloudUser.uid.slice(0, 8) + '_' : '') + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            const nB = {
+                id: newId,
+                name: n,
+                users: [],
+                expenses: [],
+                activity: [],
+                invitedEmails: {},
+                members: currentCloudUser ? {
+                    [currentCloudUser.uid]: {
+                        name: currentCloudUser.displayName || currentCloudUser.email || 'Member',
+                        email: currentCloudUser.email || ''
+                    }
+                } : {}
             };
             state.books.push(nB);
-            state.currentBookId=nB.id;
-            document.getElementById('newBookName').value='';
+            state.currentBookId = nB.id;
+            document.getElementById('newBookName').value = '';
             closeModal('createBookModal');
-            syncLedgerToCloud(nB, `created ledger "${n}"`);
-            if (currentCloudUser) subscribeToLedger(nB.id);
             switchTab('dashboard');
-            showNotification(`Created "${n}"`);
+            const ok = await syncLedgerToCloud(nB, `created ledger "${n}"`);
+            if (ok) {
+                showNotification(`Created "${n}"`);
+            }
         }
 
         function requestDeleteBookInline(id) { deletingBookId=id; document.getElementById('deleteBookTargetName').textContent=state.books.find(b=>b.id===id)?.name; openModal('deleteBookConfirmModal'); }
@@ -1972,6 +2057,7 @@
                 book.invitedEmails[encodeEmailKey(email)] = true;
             }
             document.getElementById('friendForm').reset();
+            document.getElementById('emojiPicker')?.classList.add('hidden');
             currentEmoji = '😊';
             document.getElementById('friendEmojiBtn').textContent = '😊';
             renderFriends();
