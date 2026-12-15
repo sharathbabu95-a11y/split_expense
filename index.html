@@ -1105,24 +1105,28 @@
             const expensesMap = {};
             book.expenses.forEach(e => { expensesMap[e.id] = e; });
 
+            const membersMap = { ...(book.members || {}) };
+            membersMap[currentCloudUser.uid] = {
+                name: currentCloudUser.displayName || currentCloudUser.email,
+                email: currentCloudUser.email
+            };
+            book.members = membersMap;
+
             const ledgerPayload = {
                 id: book.id,
                 name: book.name,
                 users: usersMap,
                 expenses: expensesMap,
                 invitedEmails: book.invitedEmails || {},
-                [`members/${currentCloudUser.uid}`]: {
-                    name: currentCloudUser.displayName || currentCloudUser.email,
-                    email: currentCloudUser.email
-                }
+                members: membersMap
             };
 
-            update(ref(fbDb, `ledgers/${book.id}`), ledgerPayload)
+            set(ref(fbDb, `ledgers/${book.id}`), ledgerPayload)
                 .then(() => {
                     subscribeToLedger(book.id);
-                    return update(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), { [book.id]: true })
+                    return set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers/${book.id}`), true)
                         .catch(err => {
-                            showNotification(`Sync error at userIndex/${currentCloudUser.uid}/ledgers: ${err.message}`, "error", 5000);
+                            showNotification(`Sync error at userIndex/${currentCloudUser.uid}/ledgers/${book.id}: ${err.message}`, "error", 5000);
                         });
                 })
                 .catch(err => {
@@ -1135,13 +1139,9 @@
             if (!currentCloudUser) return;
             const ledgerIds = {};
             state.books.forEach(b => { ledgerIds[b.id] = true; });
-            update(ref(fbDb, `userIndex/${currentCloudUser.uid}`), {
-                ledgers: ledgerIds,
-                rosters: state.rosters,
-                theme: state.theme
-            }).catch(err => {
-                showNotification(`Sync error at userIndex/${currentCloudUser.uid}: ${err.message}`, "error", 5000);
-            });
+            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/rosters`), state.rosters).catch(() => {});
+            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/theme`), state.theme).catch(() => {});
+            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), ledgerIds).catch(() => {});
         }
 
         function subscribeToLedger(ledgerId) {
@@ -1172,13 +1172,11 @@
                 const lRef = ref(fbDb, `ledgers/${inviteLedgerId}`);
                 const snap = await get(lRef);
                 if (snap.exists()) {
-                    await update(ref(fbDb, `ledgers/${inviteLedgerId}/members/${user.uid}`), {
+                    await set(ref(fbDb, `ledgers/${inviteLedgerId}/members/${user.uid}`), {
                         name: user.displayName || user.email,
                         email: user.email
                     });
-                    await update(ref(fbDb, `userIndex/${user.uid}/ledgers`), {
-                        [inviteLedgerId]: true
-                    });
+                    await set(ref(fbDb, `userIndex/${user.uid}/ledgers/${inviteLedgerId}`), true);
 
                     state.currentBookId = inviteLedgerId;
                     subscribeToLedger(inviteLedgerId);
@@ -1262,38 +1260,46 @@
                     const uIdxRef = ref(fbDb, `userIndex/${user.uid}`);
                     onValue(uIdxRef, (snap) => {
                         const idxData = snap.val();
+                        const remoteLedgerIds = idxData ? Object.keys(idxData.ledgers || {}) : [];
+
                         if (idxData) {
                             if (Array.isArray(idxData.rosters)) state.rosters = idxData.rosters;
                             if (idxData.theme) { state.theme = idxData.theme; updateThemeUI(state.theme === 'dark'); }
-                            const remoteLedgerIds = Object.keys(idxData.ledgers || {});
-                            if (remoteLedgerIds.length > 0) {
-                                if (state.books.length === 1 && state.books[0].id === 'b_default' && state.books[0].expenses.length === 0 && !remoteLedgerIds.includes('b_default')) {
-                                    state.books = [];
-                                }
-                                remoteLedgerIds.forEach(id => subscribeToLedger(id));
-                                if (!remoteLedgerIds.includes(state.currentBookId) && remoteLedgerIds[0]) {
-                                    state.currentBookId = remoteLedgerIds[0];
-                                }
-                            } else {
-                                state.books.forEach(b => {
-                                    if (b.id === 'b_default') b.id = 'b_' + user.uid.slice(0, 6) + '_' + Date.now();
-                                    syncLedgerToCloud(b, "created ledger");
-                                    subscribeToLedger(b.id);
-                                });
-                                state.currentBookId = state.books[0].id;
-                                syncUserMetaToCloud();
+                        }
+
+                        if (remoteLedgerIds.length > 0) {
+                            // Cloud account already has ledgers: replace local cache completely so offline placeholders never duplicate
+                            const hasLocalUnsyncedData = state.books.some(b => b.id === 'b_default' && (b.users.length > 0 || b.expenses.length > 0));
+                            if (!hasLocalUnsyncedData) {
+                                state.books = [];
+                            }
+                            remoteLedgerIds.forEach(id => subscribeToLedger(id));
+                            if (!remoteLedgerIds.includes(state.currentBookId) && remoteLedgerIds[0]) {
+                                state.currentBookId = remoteLedgerIds[0];
                             }
                         } else {
-                            state.books.forEach(b => {
+                            // Brand new cloud user: migrate current local books once
+                            const booksToMigrate = [...state.books];
+                            booksToMigrate.forEach(b => {
                                 if (b.id === 'b_default') b.id = 'b_' + user.uid.slice(0, 6) + '_' + Date.now();
                                 syncLedgerToCloud(b, "created ledger");
-                                subscribeToLedger(b.id);
                             });
-                            state.currentBookId = state.books[0].id;
+                            if (booksToMigrate[0]) state.currentBookId = booksToMigrate[0].id;
                             syncUserMetaToCloud();
                             showNotification("Cloud sync enabled");
                         }
-                    });
+                    }, { onlyOnce: true });
+                } else {
+                    // Signed out: isolate offline storage from cloud ledgers
+                    Object.values(ledgerListeners).forEach(unsub => { if (typeof unsub === 'function') unsub(); });
+                    for (const k in ledgerListeners) delete ledgerListeners[k];
+                    const def = getDefaultState();
+                    state.books = def.books;
+                    state.rosters = def.rosters;
+                    state.currentBookId = def.currentBookId;
+                    persistLocalCache();
+                    renderBookSlider();
+                    renderAllTabs();
                 }
             });
         }
