@@ -231,7 +231,7 @@
             border-color: #1f2937;
         }
 
-        .stagger-item { opacity: 0; animation: slideUp 0.25s ease-out forwards; }
+        .stagger-item { animation: slideUp 0.25s ease-out both; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -271,7 +271,7 @@
                 <div class="flex items-center space-x-1.5">
                     <button id="installPwaBtn" onclick="installPWA()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">Install</button>
                     
-                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-2xs" title="Google Cloud Sync">
+                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-sm" title="Google Cloud Sync">
                         <span id="authDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
                         <span id="authBtnText">Sign In</span>
                     </button>
@@ -288,7 +288,7 @@
             </div>
 
             <!-- Row 2: Active Ledger Switcher & Invite Controls -->
-            <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm">
                 <div class="relative flex-grow flex items-center min-w-0">
                     <span class="text-slate-400 mr-2 flex-shrink-0">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
@@ -468,7 +468,7 @@
                         <span class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>
                         Local Mode (Sign In to Sync)
                     </span>
-                    <span class="text-slate-400 font-mono">v4.0</span>
+                    <span class="text-slate-400 font-mono">v4.1</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <button onclick="backupData()" class="btn-secondary py-2.5 text-xs">Backup JSON</button>
@@ -932,23 +932,25 @@
             }
         }
         (function registerPWA() {
-            const manifest = {
-                name: "AccrualWorld — Shared Expense Ledger",
-                short_name: "AccrualWorld",
-                start_url: window.location.href,
-                display: "standalone",
-                background_color: "#f8fafc",
-                theme_color: "#4f46e5",
-                icons: [{
-                    src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>💸</text></svg>",
-                    sizes: "192x192",
-                    type: "image/svg+xml"
-                }]
-            };
-            const mLink = document.createElement('link');
-            mLink.rel = 'manifest';
-            mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
-            document.head.appendChild(mLink);
+            try {
+                const manifest = {
+                    name: "AccrualWorld — Shared Expense Ledger",
+                    short_name: "AccrualWorld",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#f8fafc",
+                    theme_color: "#4f46e5",
+                    icons: [{
+                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>💸</text></svg>",
+                        sizes: "192x192",
+                        type: "image/svg+xml"
+                    }]
+                };
+                const mLink = document.createElement('link');
+                mLink.rel = 'manifest';
+                mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+                document.head.appendChild(mLink);
+            } catch (e) {}
         })();
 
         // Firebase Setup
@@ -989,10 +991,24 @@
             rosters: [],
             currentBookId: 'b_default',
             theme: 'light',
-            get users() { return (this.books.find(b => b.id === this.currentBookId) || this.books[0]).users || []; },
-            set users(val) { (this.books.find(b => b.id === this.currentBookId) || this.books[0]).users = val; },
-            get expenses() { return (this.books.find(b => b.id === this.currentBookId) || this.books[0]).expenses || []; },
-            set expenses(val) { (this.books.find(b => b.id === this.currentBookId) || this.books[0]).expenses = val; }
+            get users() {
+                const b = getActiveBook();
+                if (!Array.isArray(b.users)) b.users = [];
+                return b.users;
+            },
+            set users(val) {
+                const b = getActiveBook();
+                b.users = Array.isArray(val) ? val : [];
+            },
+            get expenses() {
+                const b = getActiveBook();
+                if (!Array.isArray(b.expenses)) b.expenses = [];
+                return b.expenses;
+            },
+            set expenses(val) {
+                const b = getActiveBook();
+                b.expenses = Array.isArray(val) ? val : [];
+            }
         };
 
         const getDefaultState = () => ({
@@ -1009,32 +1025,52 @@
         }
 
         function normalizeBook(b, fallbackId) {
-            const usersArr = toArray(b.users);
-            const expensesArr = toArray(b.expenses).map(e => ({
+            const safeBook = b || {};
+            const usersArr = toArray(safeBook.users);
+            const expensesArr = toArray(safeBook.expenses).map(e => ({
                 ...e,
                 splitBetween: toArray(e.splitBetween),
                 payers: e.payers || {},
                 splitConfigs: e.splitConfigs || {}
             }));
-            const activityArr = toArray(b.activity).sort((a, b) => new Date(b.ts) - new Date(a.ts));
+            const activityArr = toArray(safeBook.activity).sort((a, b) => new Date(b.ts) - new Date(a.ts));
             return {
-                id: b.id || fallbackId || 'b_' + Date.now(),
-                name: b.name || 'Shared Ledger',
+                id: safeBook.id || fallbackId || 'b_' + Date.now(),
+                name: safeBook.name || 'Shared Ledger',
                 users: usersArr,
                 expenses: expensesArr,
                 activity: activityArr,
-                invitedEmails: b.invitedEmails || {},
-                members: b.members || {}
+                invitedEmails: safeBook.invitedEmails || {},
+                members: safeBook.members || {}
             };
         }
 
+        function getActiveBook() {
+            if (!Array.isArray(state.books) || state.books.length === 0) {
+                state.books = getDefaultState().books;
+            }
+            let book = state.books.find(b => b.id === state.currentBookId);
+            if (!book) {
+                book = state.books[0];
+                state.currentBookId = book.id;
+            }
+            if (!Array.isArray(book.users)) book.users = [];
+            if (!Array.isArray(book.expenses)) book.expenses = [];
+            if (!Array.isArray(book.activity)) book.activity = [];
+            if (!book.invitedEmails) book.invitedEmails = {};
+            if (!book.members) book.members = {};
+            return book;
+        }
+
         function persistLocalCache() {
-            localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
-                books: state.books,
-                rosters: state.rosters,
-                currentBookId: state.currentBookId,
-                theme: state.theme
-            }));
+            try {
+                localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
+                    books: state.books,
+                    rosters: state.rosters,
+                    currentBookId: state.currentBookId,
+                    theme: state.theme
+                }));
+            } catch (e) {}
         }
 
         function logActivity(book, text) {
@@ -1049,6 +1085,9 @@
         }
 
         function syncLedgerToCloud(book, actionDescription = null) {
+            if (!book) book = getActiveBook();
+            if (!Array.isArray(book.users)) book.users = [];
+            if (!Array.isArray(book.expenses)) book.expenses = [];
             if (actionDescription) logActivity(book, actionDescription);
             persistLocalCache();
             renderBookSlider();
@@ -1075,10 +1114,13 @@
 
             update(ref(fbDb, `ledgers/${book.id}`), ledgerPayload)
                 .then(() => {
-                    return update(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), { [book.id]: true });
+                    return update(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), { [book.id]: true })
+                        .catch(err => {
+                            showNotification(`Sync error at userIndex/${currentCloudUser.uid}/ledgers: ${err.message}`, "error", 5000);
+                        });
                 })
                 .catch(err => {
-                    showNotification("Sync error: " + err.message, "error", 4000);
+                    showNotification(`Sync error at ledgers/${book.id}: ${err.message}`, "error", 5000);
                 });
         }
 
@@ -1091,7 +1133,9 @@
                 ledgers: ledgerIds,
                 rosters: state.rosters,
                 theme: state.theme
-            }).catch(() => {});
+            }).catch(err => {
+                showNotification(`Sync error at userIndex/${currentCloudUser.uid}: ${err.message}`, "error", 5000);
+            });
         }
 
         function subscribeToLedger(ledgerId) {
@@ -1122,13 +1166,13 @@
                 const lRef = ref(fbDb, `ledgers/${inviteLedgerId}`);
                 const snap = await get(lRef);
                 if (snap.exists()) {
-                    await update(ref(fbDb, `ledgers/${inviteLedgerId}/members/${user.uid}`), {
+                    const updates = {};
+                    updates[`ledgers/${inviteLedgerId}/members/${user.uid}`] = {
                         name: user.displayName || user.email,
                         email: user.email
-                    });
-                    await update(ref(fbDb, `userIndex/${user.uid}/ledgers`), {
-                        [inviteLedgerId]: true
-                    });
+                    };
+                    updates[`userIndex/${user.uid}/ledgers/${inviteLedgerId}`] = true;
+                    await update(ref(fbDb), updates);
 
                     state.currentBookId = inviteLedgerId;
                     subscribeToLedger(inviteLedgerId);
@@ -1273,8 +1317,7 @@
         }
 
         const formatMoney = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-        const getUserById = (id) => state.users.find(u => u.id === id);
-        const getActiveBook = () => state.books.find(b => b.id === state.currentBookId) || state.books[0];
+        const getUserById = (id) => getActiveBook().users.find(u => u.id === id);
         const getLocalDatetime = (iso = null) => { const d = iso ? new Date(iso) : new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
         // Invite Handlers
@@ -1313,7 +1356,9 @@
         }
 
         function copyInviteLink() {
-            navigator.clipboard.writeText(document.getElementById('inviteLinkInput').value);
+            const input = document.getElementById('inviteLinkInput');
+            input.select();
+            document.execCommand('copy');
             showNotification("Invite link copied");
         }
 
@@ -1677,15 +1722,28 @@
         }
 
         function renderFriends() {
-            const list=document.getElementById('friendsList'); if(!list)return; list.innerHTML='';
-            if(state.users.length===0){ list.innerHTML=`<div class="p-10 text-center text-xs font-medium text-slate-400">No members added yet.</div>`; return; }
-            state.users.forEach((u,i)=>{
-                const div=document.createElement('div'); 
-                div.className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 stagger-item"; 
-                div.style.animationDelay=`${i*0.03}s`; div.draggable=true; div.dataset.index=i;
-                div.addEventListener('dragstart', handleDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleDrop); div.addEventListener('dragend', handleDragEnd);
+            const list = document.getElementById('friendsList');
+            if (!list) return;
+            list.innerHTML = '';
+            const book = getActiveBook();
+            const users = book.users || [];
+            if (users.length === 0) {
+                list.innerHTML = `<div class="p-10 text-center text-xs font-medium text-slate-400">No members added yet.</div>`;
+                return;
+            }
+            users.forEach((u, i) => {
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 stagger-item";
+                div.style.animationDelay = `${i * 0.03}s`;
+                div.draggable = true;
+                div.dataset.index = i;
+                div.addEventListener('dragstart', handleDragStart);
+                div.addEventListener('dragover', handleDragOver);
+                div.addEventListener('dragleave', handleDragLeave);
+                div.addEventListener('drop', handleDrop);
+                div.addEventListener('dragend', handleDragEnd);
                 const subMeta = [u.email, u.upi ? `UPI: ${u.upi}` : ''].filter(Boolean).join(' · ');
-                div.innerHTML=`<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-2xs flex-shrink-0">${u.emoji||'😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
+                div.innerHTML = `<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">${u.emoji || '😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
                 list.appendChild(div);
             });
         }
@@ -1890,18 +1948,22 @@
 
         function handleAddFriend(e) {
             e.preventDefault();
-            const n=document.getElementById('friendName').value.trim();
-            const email=document.getElementById('friendEmail').value.trim().toLowerCase();
-            const upi=document.getElementById('friendUpi').value.trim();
-            if(!n) return;
+            const n = document.getElementById('friendName').value.trim();
+            const email = document.getElementById('friendEmail').value.trim().toLowerCase();
+            const upi = document.getElementById('friendUpi').value.trim();
+            if (!n) return;
             const book = getActiveBook();
-            book.users.push({id:'u_'+Date.now(), name:n, emoji:currentEmoji, email, upi});
+            if (!Array.isArray(book.users)) book.users = [];
+            book.users.push({ id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: n, emoji: currentEmoji, email, upi });
             if (email) {
                 if (!book.invitedEmails) book.invitedEmails = {};
                 book.invitedEmails[encodeEmailKey(email)] = true;
             }
             document.getElementById('friendForm').reset();
-            currentEmoji='😊'; document.getElementById('friendEmojiBtn').textContent='😊';
+            currentEmoji = '😊';
+            document.getElementById('friendEmojiBtn').textContent = '😊';
+            renderFriends();
+            renderAllTabs();
             syncLedgerToCloud(book, `added ${n}`);
             showNotification(email ? `${n} added & authorized` : `${n} added`);
         }
@@ -2006,7 +2068,8 @@
         function copyTextSummary() {
             const b=calculateNetBalances(), s=calculateSettlements(b); if(s.length===0){ showNotification("All settled up", "error"); return; }
             let t=`*${getActiveBook().name} — Settlements*\n\n`; s.forEach(x=>{ t+=`• ${getUserById(x.from).name} owes ${getUserById(x.to).name}: ₹${x.amount.toFixed(2)}\n`; });
-            navigator.clipboard.writeText(t); showNotification("Summary copied");
+            const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            showNotification("Summary copied");
         }
 
         let calcCurrentVal='0', calcPrevVal='', calcOperator=null, calcResetDisplay=false;
@@ -2033,7 +2096,11 @@
             openCalculator, calcAppend, calcOp, calcEval, calcClear, calcDelete, useCalcResult
         });
         
-        window.addEventListener('DOMContentLoaded', initAppRouting);
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initAppRouting);
+        } else {
+            initAppRouting();
+        }
     </script>
 </body>
 </html>
