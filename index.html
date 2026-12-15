@@ -1088,6 +1088,11 @@
             if (!book) book = getActiveBook();
             if (!Array.isArray(book.users)) book.users = [];
             if (!Array.isArray(book.expenses)) book.expenses = [];
+            if (currentCloudUser && book.id === 'b_default') {
+                const newId = 'b_' + currentCloudUser.uid.slice(0, 8) + '_' + Date.now();
+                if (state.currentBookId === 'b_default') state.currentBookId = newId;
+                book.id = newId;
+            }
             if (actionDescription) logActivity(book, actionDescription);
             persistLocalCache();
             renderBookSlider();
@@ -1114,6 +1119,7 @@
 
             update(ref(fbDb, `ledgers/${book.id}`), ledgerPayload)
                 .then(() => {
+                    subscribeToLedger(book.id);
                     return update(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), { [book.id]: true })
                         .catch(err => {
                             showNotification(`Sync error at userIndex/${currentCloudUser.uid}/ledgers: ${err.message}`, "error", 5000);
@@ -1166,13 +1172,13 @@
                 const lRef = ref(fbDb, `ledgers/${inviteLedgerId}`);
                 const snap = await get(lRef);
                 if (snap.exists()) {
-                    const updates = {};
-                    updates[`ledgers/${inviteLedgerId}/members/${user.uid}`] = {
+                    await update(ref(fbDb, `ledgers/${inviteLedgerId}/members/${user.uid}`), {
                         name: user.displayName || user.email,
                         email: user.email
-                    };
-                    updates[`userIndex/${user.uid}/ledgers/${inviteLedgerId}`] = true;
-                    await update(ref(fbDb), updates);
+                    });
+                    await update(ref(fbDb, `userIndex/${user.uid}/ledgers`), {
+                        [inviteLedgerId]: true
+                    });
 
                     state.currentBookId = inviteLedgerId;
                     subscribeToLedger(inviteLedgerId);
