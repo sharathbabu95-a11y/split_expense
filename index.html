@@ -1992,8 +1992,7 @@
 
         function exportLedgerToCSV() {
             if(state.expenses.length===0){ showNotification("No expenses to export","error"); return; }
-            let csv="﻿Date,Description,Amount_INR,Category,Paid_By,Split_Between
-";
+            let csv="\uFEFFDate,Description,Amount_INR,Category,Paid_By,Split_Between\n";
             state.expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=e.description.replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=e.splitBetween.map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}"\n`; });
             const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`AccrualWorld_${getActiveBook().name}_${new Date().toISOString().split('T')[0]}.csv`; a.click();
         }
