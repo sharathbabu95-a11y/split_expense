@@ -11,7 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Devanagari:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
@@ -68,15 +68,9 @@
             background-color: #090d16;
             color: #f8fafc;
         }
-        .tabular-nums {
+        .tabular-nums, .rupee-amount {
             font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum" 1, "lnum" 1;
-        }
-        .rupee-amount {
-            font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Inter', sans-serif;
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum" 1, "lnum" 1;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.015em;
         }
 
         /* Crisp Fintech Surface Cards */
@@ -94,6 +88,26 @@
         }
         .fin-card-interactive:active {
             transform: scale(0.99);
+        }
+
+        /* Tactile Press Feedback */
+        .tactile-press {
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .tactile-press:active {
+            transform: scale(0.975);
+        }
+
+        /* Skeleton Loading Shimmer */
+        @keyframes shimmerPulse {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton-bar {
+            background: linear-gradient(90deg, rgba(148, 163, 184, 0.16) 25%, rgba(148, 163, 184, 0.32) 50%, rgba(148, 163, 184, 0.16) 75%);
+            background-size: 200% 100%;
+            animation: shimmerPulse 1.4s infinite ease-in-out;
+            border-radius: 10px;
         }
 
         /* Primary & Secondary Actions */
@@ -261,33 +275,45 @@
     <!-- Sticky App Header -->
     <header class="top-bar sticky top-0 z-40">
         <div class="max-w-2xl mx-auto px-4 py-3 space-y-2.5">
-            <!-- Row 1: Brand + Cloud Sync + Theme + Quick Tools -->
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <!-- Row 1: Brand + Sync Queue Badge + Sync Now + Auth + Theme -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div class="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <div>
-                        <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">Accrual world <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">by sharath</span></h1>
-                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">Shared Expense Ledger</p>
+                    <div class="min-w-0">
+                        <div class="flex items-baseline gap-1.5 min-w-0">
+                            <h1 class="font-display text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Accrual world</h1>
+                            <span class="text-[10px] font-medium text-slate-400 dark:text-slate-500 flex-shrink-0">by sharath</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Shared Expense Ledger</p>
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-1.5">
-                    <button id="installPwaBtn" onclick="installPWA()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">Install</button>
+                <div class="flex items-center space-x-1 flex-shrink-0">
+                    <button id="installPwaBtn" onclick="installPWA()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 tactile-press">Install</button>
+
+                    <span id="syncQueueBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" title="Sync & Offline Queue Status">
+                        <span id="syncQueueDot" class="h-1.5 w-1.5 rounded-full bg-amber-400 mr-1.5"></span>
+                        <span id="syncQueueText">Sign in to save</span>
+                    </span>
+
+                    <button id="manualSyncBtn" onclick="manualSyncNow()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition tactile-press" title="Sync Now">
+                        <svg id="manualSyncIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    </button>
                     
-                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-sm" title="Google Cloud Sync">
+                    <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-300 transition flex items-center space-x-1.5 shadow-sm tactile-press" title="Google Cloud Sync">
                         <span id="authDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
                         <span id="authBtnText">Sign In</span>
                     </button>
 
-                    <button onclick="openCalculator()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition" title="Calculator">
+                    <button onclick="openCalculator()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition tactile-press" title="Calculator">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
                     </button>
 
-                    <button onclick="toggleTheme()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition" title="Toggle Dark Mode">
+                    <button onclick="toggleTheme()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition tactile-press" title="Toggle Dark Mode">
                         <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.728 12.728A9 9 0 115.636 5.636m12.728 12.728L12 12" /></svg>
                         <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
                     </button>
@@ -307,14 +333,14 @@
                 </div>
 
                 <div class="flex items-center space-x-1 flex-shrink-0 border-l border-slate-200 dark:border-slate-800 pl-2">
-                    <button onclick="openInviteModal()" class="px-2.5 py-1.5 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <button onclick="openInviteModal()" class="px-2.5 py-1.5 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 rounded-lg text-xs font-semibold transition flex items-center space-x-1 tactile-press">
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                         <span>Invite</span>
                     </button>
-                    <button onclick="openModal('createBookModal')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" title="Create New Ledger">
+                    <button onclick="openModal('createBookModal')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition tactile-press" title="Create New Ledger">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     </button>
-                    <button id="deleteBookBtn" onclick="requestDeleteBookInline(document.getElementById('bookDropdown').value)" class="hidden p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition" title="Delete Ledger">
+                    <button id="deleteBookBtn" onclick="requestDeleteBookInline(document.getElementById('bookDropdown').value)" class="hidden p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition tactile-press" title="Delete Ledger">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
                 </div>
@@ -325,40 +351,37 @@
     <!-- Main Content Area -->
     <main class="flex-grow max-w-2xl mx-auto w-full px-4 pt-5 pb-28">
 
-        <!-- Interactive Step-by-Step Sign-In & Ledger Setup Banner -->
-        <section id="onboardingGuideCard" class="fin-card p-5 mb-5 border-indigo-200 dark:border-indigo-800/80 bg-gradient-to-r from-indigo-50/80 via-white to-slate-50 dark:from-indigo-950/35 dark:via-slate-900 dark:to-slate-900">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300">Quick Start</span>
-                    <h2 class="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-1.5">Welcome to Accrual world by sharath</h2>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Follow these two steps so your shared expenses stay synced and safe:</p>
-                </div>
-                <button onclick="dismissOnboardingCard()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition" title="Dismiss">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div id="step1Box" class="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div id="step1Label" class="text-xs font-bold text-slate-900 dark:text-white">1. Sign in to save data</div>
-                        <p id="step1Desc" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Sync across devices & friends</p>
-                    </div>
-                    <button id="step1ActionBtn" onclick="toggleAuth()" class="btn-primary px-3 py-2 text-xs flex-shrink-0">Sign In</button>
-                </div>
-
-                <div id="step2Box" class="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div id="step2Label" class="text-xs font-bold text-slate-900 dark:text-white">2. Create your own ledger</div>
-                        <p id="step2Desc" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Start a trip, flat, or group</p>
-                    </div>
-                    <button onclick="openModal('createBookModal')" class="btn-outline px-3 py-2 text-xs flex-shrink-0">+ Ledger</button>
-                </div>
-            </div>
-        </section>
-
         <!-- TAB 1: DASHBOARD (DEFAULT) -->
         <div id="tab-dashboard" class="tab-content space-y-5">
+
+            <!-- Interactive Quick-Start Onboarding Banner -->
+            <div id="onboardingGuideCard" class="fin-card p-4 border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Getting Started</span>
+                        <h2 class="font-display text-sm font-bold text-slate-900 dark:text-white mt-0.5">Sign in first to save data, then create your ledger</h2>
+                    </div>
+                    <button onclick="dismissOnboardingCard()" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg tactile-press" title="Dismiss">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <button id="guideStepSignInBtn" onclick="toggleAuth()" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-left hover:border-indigo-400 transition tactile-press">
+                        <div>
+                            <div class="font-bold text-slate-900 dark:text-white">1. Sign in with Google</div>
+                            <div id="guideStepSignInSub" class="text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">Required to save & sync</div>
+                        </div>
+                        <span id="guideStepSignInBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>
+                    </button>
+                    <button onclick="openModal('createBookModal')" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-left hover:border-indigo-400 transition tactile-press">
+                        <div>
+                            <div class="font-bold text-slate-900 dark:text-white">2. Create your ledger</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Start a trip or group ledger</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-700">+ New</span>
+                    </button>
+                </div>
+            </div>
             
             <!-- Hero Financial Summary Card -->
             <div class="fin-card p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white border-0 shadow-md">
@@ -369,7 +392,7 @@
                 
                 <div class="mt-4">
                     <p class="text-xs font-medium text-slate-400">Total Ledger Spend</p>
-                    <div id="totalGroupSpend" class="rupee-amount text-3xl sm:text-4xl font-extrabold mt-1">₹0.00</div>
+                    <div id="totalGroupSpend" class="font-display rupee-amount text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">₹0.00</div>
                 </div>
 
                 <!-- Personal Net Position Pill -->
@@ -378,11 +401,11 @@
 
             <!-- Quick Action Strip -->
             <div class="grid grid-cols-2 gap-3">
-                <button onclick="editingExpenseId = null; openModal('addExpenseModal')" class="btn-primary py-3 px-4 text-xs flex items-center justify-center space-x-2">
+                <button onclick="editingExpenseId = null; openModal('addExpenseModal')" class="btn-primary py-3 px-4 text-xs flex items-center justify-center space-x-2 tactile-press">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                     <span>Add Expense</span>
                 </button>
-                <button onclick="openModal('addAdvanceModal')" class="fin-card py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-300 flex items-center justify-center space-x-2 transition">
+                <button onclick="openModal('addAdvanceModal')" class="fin-card py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-300 flex items-center justify-center space-x-2 transition tactile-press">
                     <svg class="h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                     <span>Record Transfer</span>
                 </button>
@@ -396,10 +419,10 @@
                         <p class="text-[11px] text-slate-500">Simplified debt resolution</p>
                     </div>
                     <div class="flex items-center space-x-1.5">
-                        <button onclick="copyTextSummary()" class="p-2 text-slate-500 hover:text-slate-800 dark:hover:text-white bg-slate-100 dark:bg-slate-800 rounded-lg transition" title="Copy Summary">
+                        <button onclick="copyTextSummary()" class="p-2 text-slate-500 hover:text-slate-800 dark:hover:text-white bg-slate-100 dark:bg-slate-800 rounded-lg transition tactile-press" title="Copy Summary">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
                         </button>
-                        <button onclick="shareSettlements()" class="btn-outline px-3 py-1.5 text-xs">Share</button>
+                        <button onclick="shareSettlements()" class="btn-outline px-3 py-1.5 text-xs tactile-press">Share</button>
                     </div>
                 </div>
                 <div id="settlementsList" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
@@ -429,11 +452,24 @@
 
             <!-- Activity Audit Log -->
             <div class="fin-card overflow-hidden">
-                <button onclick="document.getElementById('activityLogList').classList.toggle('hidden')" class="w-full px-5 py-3.5 flex justify-between items-center text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <span class="text-sm font-bold text-slate-900 dark:text-white">Activity Feed</span>
-                    <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Show / Hide</span>
-                </button>
-                <div id="activityLogList" class="hidden border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto"></div>
+                <div class="px-5 py-3.5 flex flex-wrap gap-2 justify-between items-center border-b border-slate-100 dark:border-slate-800">
+                    <button onclick="toggleActivityFeed()" class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 text-left">
+                        <span>Activity Feed</span>
+                        <span id="activityFeedToggleHint" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Show</span>
+                    </button>
+                    <div id="activityFilterBar" class="hidden flex items-center space-x-1.5">
+                        <select id="activityTypeFilter" onchange="renderActivityFeed()" class="fin-input px-2.5 py-1 text-[11px] font-semibold">
+                            <option value="all">All Types</option>
+                            <option value="expense">Expenses</option>
+                            <option value="transfer">Transfers & Settles</option>
+                            <option value="member">Members & Invites</option>
+                        </select>
+                        <select id="activityMemberFilter" onchange="renderActivityFeed()" class="fin-input px-2.5 py-1 text-[11px] font-semibold max-w-[125px]">
+                            <option value="all">All Members</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="activityLogList" class="hidden divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto"></div>
             </div>
         </div>
 
@@ -444,13 +480,20 @@
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.637z"/></svg>
                     </span>
-                    <input type="text" id="expenseSearch" oninput="renderExpenses()" placeholder="Search by title or category..." class="fin-input w-full pl-10 pr-4 py-2.5 text-sm">
+                    <input type="text" id="expenseSearch" oninput="renderExpenses()" placeholder="Search by title or category (press / to focus)..." class="fin-input w-full pl-10 pr-4 py-2.5 text-sm">
                 </div>
+
+                <!-- Quick Category Filter Pills -->
+                <div id="activityCategoryPills" class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
                 <div class="flex items-center justify-between gap-2">
-                    <button id="filterSavedBtn" onclick="toggleSavedFilter()" class="flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl transition">
+                    <button id="filterSavedBtn" onclick="toggleSavedFilter()" class="flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl transition tactile-press">
                         <span id="savedFilterText">Pinned Only: Off</span>
                     </button>
-                    <button onclick="exportLedgerToCSV()" class="flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 rounded-xl transition">
+                    <button id="viewDensityBtn" onclick="toggleExpenseDensity()" class="flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl transition tactile-press">
+                        <span id="viewDensityText">View: Detailed</span>
+                    </button>
+                    <button onclick="exportLedgerToCSV()" class="flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 rounded-xl transition tactile-press">
                         Export CSV
                     </button>
                 </div>
@@ -473,17 +516,17 @@
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Add Ledger Member</h3>
                         <p class="text-xs text-slate-500">Add Gmail to authorize cloud collaboration</p>
                     </div>
-                    <button onclick="openModal('importRosterModal')" class="btn-outline px-3 py-1.5 text-xs">Import Group</button>
+                    <button onclick="openModal('importRosterModal')" class="btn-outline px-3 py-1.5 text-xs tactile-press">Import Group</button>
                 </div>
                 
                 <form id="friendForm" onsubmit="handleAddFriend(event)" class="space-y-3">
                     <div class="flex items-center gap-2">
                         <div class="relative">
-                            <button type="button" onclick="document.getElementById('emojiPicker').classList.toggle('hidden')" id="friendEmojiBtn" class="h-11 w-11 flex items-center justify-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xl flex-shrink-0">😊</button>
+                            <button type="button" onclick="document.getElementById('emojiPicker').classList.toggle('hidden')" id="friendEmojiBtn" class="h-11 w-11 flex items-center justify-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xl flex-shrink-0 tactile-press">😊</button>
                             <div id="emojiPicker" class="hidden absolute top-14 left-0 fin-card p-2.5 grid grid-cols-5 gap-1 w-60 max-h-48 overflow-y-auto z-50 shadow-xl"></div>
                         </div>
                         <input type="text" id="friendName" required placeholder="Friend's name" class="fin-input flex-grow px-3.5 py-2.5 text-sm font-medium">
-                        <button type="submit" class="btn-primary h-11 px-5 text-xs">Add</button>
+                        <button type="submit" class="btn-primary h-11 px-5 text-xs tactile-press">Add</button>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <input type="email" id="friendEmail" placeholder="Gmail (optional, for invite)" class="fin-input px-3.5 py-2 text-xs">
@@ -508,16 +551,16 @@
                 <div class="flex items-center justify-between text-xs font-semibold">
                     <span id="syncStatusLabel" class="flex items-center text-amber-600 dark:text-amber-400">
                         <span class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>
-                        Local Mode (Sign In to Sync)
+                        Sign in first to save data
                     </span>
-                    <span class="text-slate-400 font-mono">v4.1</span>
+                    <span class="text-slate-400 font-mono">v5.1</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <button onclick="backupData()" class="btn-secondary py-2.5 text-xs">Backup JSON</button>
-                    <button onclick="document.getElementById('restoreInput').click()" class="btn-secondary py-2.5 text-xs">Restore JSON</button>
+                    <button onclick="backupData()" class="btn-secondary py-2.5 text-xs tactile-press">Backup JSON</button>
+                    <button onclick="document.getElementById('restoreInput').click()" class="btn-secondary py-2.5 text-xs tactile-press">Restore JSON</button>
                     <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreData(event)">
                 </div>
-                <button onclick="requestResetApp()" class="w-full py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 rounded-xl transition">Reset Local Cache</button>
+                <button onclick="requestResetApp()" class="w-full py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 rounded-xl transition tactile-press">Reset Local Cache</button>
             </div>
         </div>
 
@@ -525,7 +568,7 @@
         <div id="tab-portfolio" class="tab-content hidden space-y-5">
             <div class="fin-card p-6">
                 <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Portfolio Overview</span>
-                <div id="globalTotalSpend" class="font-display text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1">₹0.00</div>
+                <div id="globalTotalSpend" class="font-display rupee-amount text-3xl font-extrabold text-slate-900 dark:text-white mt-1">₹0.00</div>
                 <div class="mt-4 flex items-center space-x-5 text-xs font-medium text-slate-500">
                     <span><strong id="globalBookCount" class="text-slate-900 dark:text-white">0</strong> Active Ledgers</span>
                     <span>•</span>
@@ -544,7 +587,7 @@
             <div class="fin-card overflow-hidden">
                 <div class="px-5 py-3.5 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white">Saved Friend Groups</h2>
-                    <button onclick="openModal('createRosterModal')" class="btn-primary px-3 py-1.5 text-xs">+ New Group</button>
+                    <button onclick="openModal('createRosterModal')" class="btn-primary px-3 py-1.5 text-xs tactile-press">+ New Group</button>
                 </div>
                 <div id="rostersList" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
             </div>
@@ -554,12 +597,12 @@
     <!-- Bottom Thumb-Zone Navigation Bar -->
     <nav class="bottom-nav fixed bottom-0 inset-x-0 z-40">
         <div class="max-w-2xl mx-auto px-2 pt-2 flex items-center justify-around">
-            <button id="btn-dashboard" onclick="switchTab('dashboard')" class="nav-item active flex flex-col items-center py-1 px-3 rounded-xl">
+            <button id="btn-dashboard" onclick="switchTab('dashboard')" class="nav-item active flex flex-col items-center py-1 px-3 rounded-xl tactile-press">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 <span class="text-[11px] font-semibold mt-1">Home</span>
             </button>
 
-            <button id="btn-expenses" onclick="switchTab('expenses')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl">
+            <button id="btn-expenses" onclick="switchTab('expenses')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl tactile-press">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
                 <span class="text-[11px] font-semibold mt-1">Activity</span>
             </button>
@@ -569,12 +612,12 @@
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
             </button>
 
-            <button id="btn-friends" onclick="switchTab('friends')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl">
+            <button id="btn-friends" onclick="switchTab('friends')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl tactile-press">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span class="text-[11px] font-semibold mt-1">Friends</span>
             </button>
 
-            <button id="btn-portfolio" onclick="switchTab('portfolio')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl">
+            <button id="btn-portfolio" onclick="switchTab('portfolio')" class="nav-item flex flex-col items-center py-1 px-3 rounded-xl tactile-press">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                 <span class="text-[11px] font-semibold mt-1">Ledgers</span>
             </button>
@@ -595,20 +638,20 @@
             
             <form onsubmit="handleQuickInviteEmail(event)" class="flex gap-2">
                 <input type="email" id="quickInviteEmailInput" required placeholder="friend@gmail.com" class="fin-input flex-grow px-3.5 py-2.5 text-xs">
-                <button type="submit" class="btn-primary px-4 py-2.5 text-xs">Authorize</button>
+                <button type="submit" class="btn-primary px-4 py-2.5 text-xs tactile-press">Authorize</button>
             </form>
 
             <div class="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Invite Link</label>
                 <div class="flex items-center gap-2">
                     <input type="text" id="inviteLinkInput" readonly class="w-full bg-transparent text-xs font-mono text-slate-700 dark:text-slate-300 focus:outline-none">
-                    <button onclick="copyInviteLink()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold">Copy</button>
+                    <button onclick="copyInviteLink()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold tactile-press">Copy</button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="shareInviteWhatsApp()" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition">WhatsApp</button>
-                <button onclick="shareInviteEmail()" class="btn-secondary py-2.5 px-3 text-xs">Email App</button>
+                <button onclick="shareInviteWhatsApp()" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition tactile-press">WhatsApp</button>
+                <button onclick="shareInviteEmail()" class="btn-secondary py-2.5 px-3 text-xs tactile-press">Email App</button>
             </div>
 
             <div id="authorizedEmailsList" class="text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800"></div>
@@ -630,20 +673,26 @@
                         <input type="text" id="expDescription" required oninput="autoCategorizeExpense()" placeholder="e.g. Dinner at Truffles" class="fin-input w-full px-3.5 py-2.5 text-sm font-medium">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Amount</label>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Amount (₹)</label>
                             <div class="flex space-x-1.5">
                                 <select id="expCurrency" onchange="currencyChanged()" class="fin-input px-2 py-2.5 text-xs font-bold">
                                     <option value="INR">₹ INR</option>
-                                    <option value="USD">$ USD</option>
                                     <option value="EUR">€ EUR</option>
                                     <option value="GBP">£ GBP</option>
                                     <option value="AED">AED</option>
                                     <option value="SGD">SGD</option>
                                     <option value="THB">฿ THB</option>
                                 </select>
-                                <input type="number" id="expAmount" required min="0.01" step="0.01" oninput="calculateAdvancedSplits()" placeholder="0.00" class="fin-input w-full px-3 py-2.5 text-base font-bold tabular-nums">
+                                <input type="number" id="expAmount" required min="0.01" step="0.01" oninput="calculateAdvancedSplits()" placeholder="₹0.00" class="fin-input w-full px-3 py-2.5 text-base font-bold rupee-amount">
+                            </div>
+                            <!-- Sticky Quick-Amount Preset Chips -->
+                            <div class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                <button type="button" onclick="applyQuickAmount(100)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 dark:text-slate-300 transition tactile-press rupee-amount">+₹100</button>
+                                <button type="button" onclick="applyQuickAmount(250)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 dark:text-slate-300 transition tactile-press rupee-amount">+₹250</button>
+                                <button type="button" onclick="applyQuickAmount(500)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 dark:text-slate-300 transition tactile-press rupee-amount">+₹500</button>
+                                <button type="button" onclick="applyQuickAmount(1000)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 dark:text-slate-300 transition tactile-press rupee-amount">+₹1,000</button>
                             </div>
                             <div id="fxRateRow" class="hidden mt-1.5 flex items-center space-x-2">
                                 <span class="text-[11px] font-medium text-slate-500">1 FX = ₹</span>
@@ -702,7 +751,7 @@
                         <div class="flex justify-between items-center mb-1.5">
                             <div class="flex items-center space-x-2">
                                 <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Split Between</label>
-                                <span id="splitSelectedCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 tabular-nums">0 selected</span>
+                                <span id="selectedSplitterCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 tabular-nums">0 selected</span>
                             </div>
                             <div class="space-x-3 text-xs font-semibold">
                                 <button type="button" onclick="selectAllSplitters(true)" class="text-indigo-600 hover:underline">Select All</button>
@@ -726,7 +775,7 @@
                     </div>
 
                     <div id="liveReceiptPreview" class="hidden bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 rounded-xl p-3">
-                        <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1.5">Split Breakdown (INR)</div>
+                        <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1.5">Split Breakdown (₹)</div>
                         <div id="liveReceiptLines" class="space-y-1 text-xs"></div>
                     </div>
 
@@ -735,8 +784,8 @@
             </div>
             
             <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-2.5 flex-shrink-0">
-                <button type="button" onclick="closeModal('addExpenseModal')" class="btn-secondary px-4 py-2.5 text-xs">Cancel</button>
-                <button type="button" onclick="document.getElementById('expenseForm').requestSubmit()" class="btn-primary px-6 py-2.5 text-xs">Save Expense</button>
+                <button type="button" onclick="closeModal('addExpenseModal')" class="btn-secondary px-4 py-2.5 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="document.getElementById('expenseForm').requestSubmit()" class="btn-primary px-6 py-2.5 text-xs tactile-press">Save Expense</button>
             </div>
         </div>
     </div>
@@ -745,7 +794,7 @@
     <div id="receiptViewerModal" class="modal-backdrop" onclick="closeModal('receiptViewerModal')">
         <div class="modal-sheet p-5 text-center space-y-4" onclick="event.stopPropagation()">
             <img id="receiptViewerImg" src="" alt="Receipt" class="max-h-[70vh] mx-auto rounded-xl object-contain">
-            <button onclick="closeModal('receiptViewerModal')" class="btn-primary w-full py-2.5 text-xs">Close</button>
+            <button onclick="closeModal('receiptViewerModal')" class="btn-primary w-full py-2.5 text-xs tactile-press">Close</button>
         </div>
     </div>
 
@@ -769,11 +818,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 mb-1.5">Amount (₹)</label>
-                    <input type="number" id="advAmount" required min="0.01" step="0.01" placeholder="0.00" class="fin-input w-full px-3.5 py-2.5 text-lg font-bold tabular-nums">
+                    <input type="number" id="advAmount" required min="0.01" step="0.01" placeholder="₹0.00" class="fin-input w-full px-3.5 py-2.5 text-lg font-bold rupee-amount">
                 </div>
                 <div class="flex justify-end space-x-2.5 pt-2">
-                    <button type="button" onclick="closeModal('addAdvanceModal')" class="btn-secondary px-4 py-2.5 text-xs">Cancel</button>
-                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs" style="background-color:#059669;">Record Transfer</button>
+                    <button type="button" onclick="closeModal('addAdvanceModal')" class="btn-secondary px-4 py-2.5 text-xs tactile-press">Cancel</button>
+                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs tactile-press" style="background-color:#059669;">Record Transfer</button>
                 </div>
             </form>
         </div>
@@ -788,29 +837,29 @@
             </div>
             <div class="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 text-right h-20 flex flex-col justify-end">
                 <div id="calcExpression" class="text-xs text-slate-400 truncate min-h-[16px]"></div>
-                <div id="calcDisplay" class="text-3xl font-extrabold text-slate-900 dark:text-white truncate tabular-nums">0</div>
+                <div id="calcDisplay" class="text-3xl font-extrabold text-slate-900 dark:text-white truncate rupee-amount">₹0</div>
             </div>
             <div class="grid grid-cols-4 gap-2">
-                <button onclick="calcClear()" class="col-span-2 py-3 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm">AC</button>
-                <button onclick="calcDelete()" class="py-3 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm">⌫</button>
-                <button onclick="calcOp('/')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg">÷</button>
-                <button onclick="calcAppend('7')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">7</button>
-                <button onclick="calcAppend('8')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">8</button>
-                <button onclick="calcAppend('9')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">9</button>
-                <button onclick="calcOp('*')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg">×</button>
-                <button onclick="calcAppend('4')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">4</button>
-                <button onclick="calcAppend('5')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">5</button>
-                <button onclick="calcAppend('6')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">6</button>
-                <button onclick="calcOp('-')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg">−</button>
-                <button onclick="calcAppend('1')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">1</button>
-                <button onclick="calcAppend('2')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">2</button>
-                <button onclick="calcAppend('3')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">3</button>
-                <button onclick="calcOp('+')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg">+</button>
-                <button onclick="calcAppend('0')" class="col-span-2 py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">0</button>
-                <button onclick="calcAppend('.')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg">.</button>
-                <button onclick="calcEval()" class="py-3 btn-primary rounded-xl font-bold text-lg">=</button>
+                <button onclick="calcClear()" class="col-span-2 py-3 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm tactile-press">AC</button>
+                <button onclick="calcDelete()" class="py-3 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm tactile-press">⌫</button>
+                <button onclick="calcOp('/')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg tactile-press">÷</button>
+                <button onclick="calcAppend('7')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">7</button>
+                <button onclick="calcAppend('8')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">8</button>
+                <button onclick="calcAppend('9')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">9</button>
+                <button onclick="calcOp('*')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg tactile-press">×</button>
+                <button onclick="calcAppend('4')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">4</button>
+                <button onclick="calcAppend('5')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">5</button>
+                <button onclick="calcAppend('6')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">6</button>
+                <button onclick="calcOp('-')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg tactile-press">−</button>
+                <button onclick="calcAppend('1')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">1</button>
+                <button onclick="calcAppend('2')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">2</button>
+                <button onclick="calcAppend('3')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">3</button>
+                <button onclick="calcOp('+')" class="py-3 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 rounded-xl font-bold text-lg tactile-press">+</button>
+                <button onclick="calcAppend('0')" class="col-span-2 py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">0</button>
+                <button onclick="calcAppend('.')" class="py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-semibold text-lg tactile-press">.</button>
+                <button onclick="calcEval()" class="py-3 btn-primary rounded-xl font-bold text-lg tactile-press">=</button>
             </div>
-            <button onclick="useCalcResult()" class="btn-primary w-full py-2.5 text-xs">Use in Expense</button>
+            <button onclick="useCalcResult()" class="btn-primary w-full py-2.5 text-xs tactile-press">Use in Expense</button>
         </div>
     </div>
 
@@ -827,8 +876,8 @@
                     <input type="text" id="newBookName" required placeholder="e.g. Coorg Weekend Trip" class="fin-input w-full px-3.5 py-2.5 text-sm">
                 </div>
                 <div class="flex justify-end space-x-2.5">
-                    <button type="button" onclick="closeModal('createBookModal')" class="btn-secondary px-4 py-2.5 text-xs">Cancel</button>
-                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs">Create Ledger</button>
+                    <button type="button" onclick="closeModal('createBookModal')" class="btn-secondary px-4 py-2.5 text-xs tactile-press">Cancel</button>
+                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs tactile-press">Create Ledger</button>
                 </div>
             </form>
         </div>
@@ -855,8 +904,8 @@
                     <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Include current ledger members</span>
                 </label>
                 <div class="flex justify-end space-x-2.5">
-                    <button type="button" onclick="closeModal('createRosterModal')" class="btn-secondary px-4 py-2.5 text-xs">Cancel</button>
-                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs">Save Group</button>
+                    <button type="button" onclick="closeModal('createRosterModal')" class="btn-secondary px-4 py-2.5 text-xs tactile-press">Cancel</button>
+                    <button type="submit" class="btn-primary px-6 py-2.5 text-xs tactile-press">Save Group</button>
                 </div>
             </form>
         </div>
@@ -881,11 +930,11 @@
             <p id="partialSettleDesc" class="text-sm text-slate-500 font-medium">Alice owes Bob ₹500</p>
             <div class="text-left">
                 <label class="block text-xs font-semibold text-slate-500 mb-1.5">Amount Paid (₹)</label>
-                <input type="number" id="partialSettleAmount" step="0.01" class="fin-input w-full text-center text-3xl font-extrabold py-3 tabular-nums">
+                <input type="number" id="partialSettleAmount" step="0.01" class="fin-input w-full text-center text-3xl font-extrabold py-3 rupee-amount">
             </div>
             <div class="flex space-x-2.5 pt-2">
-                <button type="button" onclick="closeModal('partialSettleModal')" class="btn-secondary flex-1 py-3 text-xs">Cancel</button>
-                <button type="button" onclick="executeSettlement()" class="btn-primary flex-1 py-3 text-xs" style="background-color:#059669;">Confirm Paid</button>
+                <button type="button" onclick="closeModal('partialSettleModal')" class="btn-secondary flex-1 py-3 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="executeSettlement()" class="btn-primary flex-1 py-3 text-xs tactile-press" style="background-color:#059669;">Confirm Paid</button>
             </div>
         </div>
     </div>
@@ -896,8 +945,8 @@
             <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Delete Expense?</h3>
             <p class="text-xs text-slate-500">This removes the record and recalculates balances for all members.</p>
             <div class="flex space-x-2.5">
-                <button type="button" onclick="closeModal('deleteConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="button" onclick="executeDeleteExpense()" class="btn-primary flex-1 py-2.5 text-xs" style="background-color:#e11d48;">Delete</button>
+                <button type="button" onclick="closeModal('deleteConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="executeDeleteExpense()" class="btn-primary flex-1 py-2.5 text-xs tactile-press" style="background-color:#e11d48;">Delete</button>
             </div>
         </div>
     </div>
@@ -907,8 +956,8 @@
             <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Remove Ledger?</h3>
             <p class="text-xs text-slate-500">Remove <strong id="deleteBookTargetName" class="text-slate-900 dark:text-white"></strong> from your list?</p>
             <div class="flex space-x-2.5">
-                <button type="button" onclick="closeModal('deleteBookConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="button" onclick="executeDeleteBook()" class="btn-primary flex-1 py-2.5 text-xs" style="background-color:#e11d48;">Remove</button>
+                <button type="button" onclick="closeModal('deleteBookConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="executeDeleteBook()" class="btn-primary flex-1 py-2.5 text-xs tactile-press" style="background-color:#e11d48;">Remove</button>
             </div>
         </div>
     </div>
@@ -918,8 +967,8 @@
             <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Remove Member?</h3>
             <p class="text-xs text-slate-500">Remove <strong id="deleteFriendTargetName" class="text-slate-900 dark:text-white"></strong> from this ledger?</p>
             <div class="flex space-x-2.5">
-                <button type="button" onclick="closeModal('deleteFriendConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="button" onclick="executeRemoveFriend()" class="btn-primary flex-1 py-2.5 text-xs" style="background-color:#e11d48;">Remove</button>
+                <button type="button" onclick="closeModal('deleteFriendConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="executeRemoveFriend()" class="btn-primary flex-1 py-2.5 text-xs tactile-press" style="background-color:#e11d48;">Remove</button>
             </div>
         </div>
     </div>
@@ -928,7 +977,7 @@
         <div class="modal-sheet p-6 text-center space-y-4" onclick="event.stopPropagation()">
             <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Cannot Remove Member</h3>
             <div class="text-xs text-slate-600 dark:text-slate-300 text-left bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800 max-h-36 overflow-y-auto" id="warningExpensesList"></div>
-            <button type="button" onclick="closeModal('friendWarningModal')" class="btn-primary w-full py-2.5 text-xs">Understood</button>
+            <button type="button" onclick="closeModal('friendWarningModal')" class="btn-primary w-full py-2.5 text-xs tactile-press">Understood</button>
         </div>
     </div>
 
@@ -937,8 +986,8 @@
             <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Reset Local Storage?</h3>
             <p class="text-xs text-slate-500">Clears cached data on this device.</p>
             <div class="flex space-x-2.5">
-                <button type="button" onclick="closeModal('resetConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="button" onclick="executeResetApp()" class="btn-primary flex-1 py-2.5 text-xs" style="background-color:#e11d48;">Reset</button>
+                <button type="button" onclick="closeModal('resetConfirmModal')" class="btn-secondary flex-1 py-2.5 text-xs tactile-press">Cancel</button>
+                <button type="button" onclick="executeResetApp()" class="btn-primary flex-1 py-2.5 text-xs tactile-press" style="background-color:#e11d48;">Reset</button>
             </div>
         </div>
     </div>
@@ -951,7 +1000,45 @@
             <h2 class="font-display text-lg font-extrabold text-slate-900 dark:text-white">Settlement Recorded</h2>
             <h3 id="certPayerName" class="text-base font-bold text-indigo-600">Name</h3>
             <p id="certFunText" class="text-xs text-slate-500"></p>
-            <button type="button" onclick="closeModal('certificateModal')" class="btn-primary w-full py-2.5 text-xs">Done</button>
+            <button type="button" onclick="closeModal('certificateModal')" class="btn-primary w-full py-2.5 text-xs tactile-press">Done</button>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE FIRST-TIME SETUP MODAL -->
+    <div id="firstTimeSetupModal" class="modal-backdrop" onclick="closeFirstTimeSetup(false)">
+        <div class="modal-sheet p-6 space-y-5" onclick="event.stopPropagation()">
+            <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto sm:hidden"></div>
+            <div class="flex justify-between items-start">
+                <div>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">First-Time Setup</span>
+                    <div class="flex items-baseline gap-1.5 mt-1.5">
+                        <h3 class="font-display text-lg font-extrabold text-slate-900 dark:text-white">Accrual world</h3>
+                        <span class="text-[11px] font-medium text-slate-400">by sharath</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Sign in first to save your data, then create your own ledger to begin.</p>
+                </div>
+                <button onclick="closeFirstTimeSetup(false)" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                    <div>
+                        <div id="wizardStep1Title" class="text-xs font-bold text-slate-900 dark:text-white">Step 1: Sign in with Google</div>
+                        <div class="text-[11px] text-slate-500">Keeps ledgers synced & prevents data loss</div>
+                    </div>
+                    <button id="wizardSignInBtn" onclick="toggleAuth()" class="btn-primary px-3.5 py-2 text-xs tactile-press">Sign In</button>
+                </div>
+
+                <form onsubmit="handleWizardCreateLedger(event)" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <label class="block text-xs font-bold text-slate-900 dark:text-white">Step 2: Create your first ledger</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="wizardLedgerName" required placeholder="e.g. Goa Trip or Apartment" class="fin-input flex-grow px-3 py-2 text-xs font-medium">
+                        <button type="submit" class="btn-primary px-4 py-2 text-xs tactile-press">Start</button>
+                    </div>
+                </form>
+            </div>
+
+            <button onclick="closeFirstTimeSetup(true)" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition">Skip for now & explore</button>
         </div>
     </div>
 
@@ -960,48 +1047,8 @@
         import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
         import { getDatabase, ref, set, update, remove, onValue, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
-        // PWA Install Prompt & Manifest
+        // PWA Install Prompt & Manifest registration
         let deferredPwaPrompt = null;
-        let onboardingDismissed = false;
-        function dismissOnboardingCard() {
-            onboardingDismissed = true;
-            document.getElementById('onboardingGuideCard')?.classList.add('hidden');
-        }
-        function refreshOnboardingGuide() {
-            const card = document.getElementById('onboardingGuideCard');
-            const step1Box = document.getElementById('step1Box');
-            const step1Label = document.getElementById('step1Label');
-            const step1Desc = document.getElementById('step1Desc');
-            const step1Btn = document.getElementById('step1ActionBtn');
-            const step2Label = document.getElementById('step2Label');
-            const step2Desc = document.getElementById('step2Desc');
-            if (!card) return;
-
-            if (currentCloudUser) {
-                step1Box?.classList.replace('border-slate-200', 'border-emerald-300');
-                if (step1Label) step1Label.textContent = "1. Signed in & saving to cloud";
-                if (step1Desc) step1Desc.textContent = currentCloudUser.email || 'Account active';
-                if (step1Btn) { step1Btn.textContent = "Synced ✓"; step1Btn.className = "px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0"; }
-            } else {
-                step1Box?.classList.replace('border-emerald-300', 'border-slate-200');
-                if (step1Label) step1Label.textContent = "1. Sign in first to save data";
-                if (step1Desc) step1Desc.textContent = "Required to persist & share ledgers";
-                if (step1Btn) { step1Btn.textContent = "Sign In"; step1Btn.className = "btn-primary px-3 py-2 text-xs flex-shrink-0"; }
-            }
-
-            const hasCustomLedger = state.books.some(b => b.id !== 'b_default') || state.expenses.length > 0;
-            if (hasCustomLedger) {
-                if (step2Label) step2Label.textContent = "2. Ledger ready";
-                if (step2Desc) step2Desc.textContent = `Active: ${getActiveBook().name}`;
-            } else {
-                if (step2Label) step2Label.textContent = "2. Create your own ledger";
-                if (step2Desc) step2Desc.textContent = "Start a trip, flat, or group";
-            }
-
-            if (!onboardingDismissed) {
-                card.classList.remove('hidden');
-            }
-        }
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPwaPrompt = e;
@@ -1019,14 +1066,14 @@
         (function registerPWA() {
             try {
                 const manifest = {
-                    name: "AccrualWorld — Shared Expense Ledger",
+                    name: "Accrual world by sharath",
                     short_name: "AccrualWorld",
                     start_url: window.location.href,
                     display: "standalone",
                     background_color: "#f8fafc",
                     theme_color: "#4f46e5",
                     icons: [{
-                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>💸</text></svg>",
+                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text y='.9em' x='14' font-size='68'>₹</text></svg>",
                         sizes: "192x192",
                         type: "image/svg+xml"
                     }]
@@ -1038,7 +1085,7 @@
             } catch (e) {}
         })();
 
-        // Firebase Setup
+        // Firebase Configuration
         const firebaseConfig = {
             apiKey: "AIzaSyDx9wtQcSy1e0TWG47gMox2E0hj8CIm1YQ",
             authDomain: "split-expense-1683e.firebaseapp.com",
@@ -1067,41 +1114,44 @@
         let dragSrcEl = null;
         let editingRosterIndex = null;
         let currentReceiptBase64 = null;
+        let activeCategoryPill = 'ALL';
+        let compactExpenseView = false;
+        let isCloudSyncing = false;
+        let hasPendingOfflineWrite = false;
+
+        const sanitizeDbKey = (k) => String(k || '').replace(/[.$#\[\]\/]/g, '_');
         const encodeEmailKey = (email) => email.trim().toLowerCase().replace(/[.$#\[\]\/]/g, ',');
         const decodeEmailKey = (key) => key.replace(/,/g, '.');
-        const sanitizeDbKey = (key) => String(key || 'item').replace(/[.$#\[\]\/]/g, '_');
-
-        let state = {
-            books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [], activity: [], invitedEmails: {}, members: {} }],
-            rosters: [],
-            currentBookId: 'b_default',
-            theme: 'light',
-            get users() {
-                const b = getActiveBook();
-                if (!Array.isArray(b.users)) b.users = [];
-                return b.users;
-            },
-            set users(val) {
-                const b = getActiveBook();
-                b.users = Array.isArray(val) ? val : [];
-            },
-            get expenses() {
-                const b = getActiveBook();
-                if (!Array.isArray(b.expenses)) b.expenses = [];
-                return b.expenses;
-            },
-            set expenses(val) {
-                const b = getActiveBook();
-                b.expenses = Array.isArray(val) ? val : [];
-            }
-        };
 
         const getDefaultState = () => ({
             books: [{ id: 'b_default', name: 'General Ledger', users: [], expenses: [], activity: [], invitedEmails: {}, members: {} }],
             rosters: [],
             currentBookId: 'b_default',
-            theme: 'light'
+            theme: 'light',
+            onboardingDismissed: false
         });
+
+        let state = {
+            ...getDefaultState(),
+            get users() {
+                const book = this.books.find(b => b.id === this.currentBookId) || this.books[0];
+                if (!Array.isArray(book.users)) book.users = [];
+                return book.users;
+            },
+            set users(val) {
+                const book = this.books.find(b => b.id === this.currentBookId) || this.books[0];
+                book.users = Array.isArray(val) ? val : [];
+            },
+            get expenses() {
+                const book = this.books.find(b => b.id === this.currentBookId) || this.books[0];
+                if (!Array.isArray(book.expenses)) book.expenses = [];
+                return book.expenses;
+            },
+            set expenses(val) {
+                const book = this.books.find(b => b.id === this.currentBookId) || this.books[0];
+                book.expenses = Array.isArray(val) ? val : [];
+            }
+        };
 
         function toArray(val) {
             if (!val) return [];
@@ -1110,23 +1160,24 @@
         }
 
         function normalizeBook(b, fallbackId) {
-            const safeBook = b || {};
-            const usersArr = toArray(safeBook.users);
-            const expensesArr = toArray(safeBook.expenses).map(e => ({
+            const safeB = b && typeof b === 'object' ? b : {};
+            const usersArr = toArray(safeB.users);
+            const expensesArr = toArray(safeB.expenses).map(e => ({
                 ...e,
+                amount: parseFloat(e.amount) || 0,
                 splitBetween: toArray(e.splitBetween),
-                payers: e.payers || {},
-                splitConfigs: e.splitConfigs || {}
+                payers: e.payers && typeof e.payers === 'object' ? e.payers : {},
+                splitConfigs: e.splitConfigs && typeof e.splitConfigs === 'object' ? e.splitConfigs : {}
             }));
-            const activityArr = toArray(safeBook.activity).sort((a, b) => new Date(b.ts) - new Date(a.ts));
+            const activityArr = toArray(safeB.activity).sort((a, b) => new Date(b.ts || 0) - new Date(a.ts || 0));
             return {
-                id: safeBook.id || fallbackId || 'b_' + Date.now(),
-                name: safeBook.name || 'Shared Ledger',
+                id: safeB.id || fallbackId || 'b_' + Date.now(),
+                name: safeB.name || 'Shared Ledger',
                 users: usersArr,
                 expenses: expensesArr,
                 activity: activityArr,
-                invitedEmails: safeBook.invitedEmails || {},
-                members: safeBook.members || {}
+                invitedEmails: safeB.invitedEmails && typeof safeB.invitedEmails === 'object' ? safeB.invitedEmails : {},
+                members: safeB.members && typeof safeB.members === 'object' ? safeB.members : {}
             };
         }
 
@@ -1148,36 +1199,141 @@
         }
 
         function persistLocalCache() {
+            hasPendingOfflineWrite = !currentCloudUser || !navigator.onLine;
+            updateSyncQueueIndicator();
             try {
                 localStorage.setItem('accrualworld_pastel_state', JSON.stringify({
                     books: state.books,
                     rosters: state.rosters,
                     currentBookId: state.currentBookId,
-                    theme: state.theme
+                    theme: state.theme,
+                    onboardingDismissed: !!state.onboardingDismissed
                 }));
             } catch (e) {}
         }
 
+        function updateSyncQueueIndicator() {
+            const badge = document.getElementById('syncQueueBadge');
+            const dot = document.getElementById('syncQueueDot');
+            const text = document.getElementById('syncQueueText');
+            if (!badge || !dot || !text) return;
+            badge.classList.remove('hidden');
+
+            if (isCloudSyncing) {
+                dot.className = "h-1.5 w-1.5 rounded-full bg-indigo-500 animate-ping mr-1.5";
+                text.textContent = "Syncing...";
+            } else if (!navigator.onLine) {
+                dot.className = "h-1.5 w-1.5 rounded-full bg-rose-500 mr-1.5";
+                text.textContent = "Offline · Queued";
+            } else if (!currentCloudUser) {
+                dot.className = "h-1.5 w-1.5 rounded-full bg-amber-400 mr-1.5";
+                text.textContent = "Sign in to save";
+            } else {
+                dot.className = "h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5";
+                text.textContent = "Cloud Saved";
+            }
+        }
+
+        function renderSyncSkeletons() {
+            const stL = document.getElementById('settlementsList');
+            const sl = document.getElementById('standingsList');
+            const el = document.getElementById('expensesList');
+            const skelRow = `<div class="p-4 space-y-2"><div class="skeleton-bar h-3.5 w-2/3"></div><div class="skeleton-bar h-2.5 w-1/3"></div></div>`;
+            if (stL && stL.children.length === 0) stL.innerHTML = skelRow + skelRow;
+            if (sl && sl.children.length === 0) sl.innerHTML = skelRow + skelRow;
+            if (el && el.children.length === 0) el.innerHTML = skelRow + skelRow + skelRow;
+        }
+
+        async function manualSyncNow() {
+            const icon = document.getElementById('manualSyncIcon');
+            icon?.classList.add('animate-spin');
+            const book = getActiveBook();
+            if (!currentCloudUser) {
+                persistLocalCache();
+                renderAllTabs();
+                setTimeout(() => icon?.classList.remove('animate-spin'), 400);
+                showNotification("Sign in first to save & sync data", "error");
+                return;
+            }
+            const ok = await syncLedgerToCloud(book);
+            setTimeout(() => icon?.classList.remove('animate-spin'), 450);
+            if (ok) showNotification(`"${book.name}" synced`);
+        }
+
+        function dismissOnboardingCard() {
+            state.onboardingDismissed = true;
+            persistLocalCache();
+            refreshOnboardingGuide();
+        }
+
+        function refreshOnboardingGuide() {
+            const card = document.getElementById('onboardingGuideCard');
+            if (!card) return;
+            const hasUserCreatedLedger = state.books.some(b => b.id !== 'b_default') || getActiveBook().expenses.length > 0;
+            if (state.onboardingDismissed || (currentCloudUser && hasUserCreatedLedger)) {
+                card.classList.add('hidden');
+            } else {
+                card.classList.remove('hidden');
+            }
+
+            const sub = document.getElementById('guideStepSignInSub');
+            const badge = document.getElementById('guideStepSignInBadge');
+            if (sub && badge) {
+                if (currentCloudUser) {
+                    sub.textContent = `Signed in as ${currentCloudUser.email}`;
+                    sub.className = "text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 truncate";
+                    badge.textContent = "Done";
+                    badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800";
+                } else {
+                    sub.textContent = "Required to save & sync";
+                    sub.className = "text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5";
+                    badge.textContent = "Pending";
+                    badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800";
+                }
+            }
+        }
+
+        function closeFirstTimeSetup(permanentSkip) {
+            document.getElementById('firstTimeSetupModal')?.classList.remove('modal-active');
+            if (permanentSkip) {
+                state.onboardingDismissed = true;
+                persistLocalCache();
+                refreshOnboardingGuide();
+            }
+        }
+
+        async function handleWizardCreateLedger(e) {
+            e.preventDefault();
+            const input = document.getElementById('wizardLedgerName');
+            const name = input?.value.trim();
+            if (!name) return;
+            document.getElementById('newBookName').value = name;
+            closeFirstTimeSetup(true);
+            await handleCreateBook(new Event('submit'));
+        }
+
+        function applyQuickAmount(val) {
+            const amtInput = document.getElementById('expAmount');
+            if (!amtInput) return;
+            const current = parseFloat(amtInput.value) || 0;
+            amtInput.value = (current + val).toFixed(2);
+            calculateAdvancedSplits();
+        }
+
         function logActivity(book, text) {
-            const actor = currentCloudUser ? (currentCloudUser.displayName || currentCloudUser.email).split(' ')[0] : 'You';
-            const entry = { id: 'act_' + Date.now() + Math.random().toString(36).slice(2, 5), text: `${actor} ${text}`, ts: new Date().toISOString() };
+            const actor = currentCloudUser ? (currentCloudUser.displayName || currentCloudUser.email || 'Member').split(' ')[0] : 'You';
+            const entry = {
+                id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                text: `${actor} ${text}`,
+                ts: new Date().toISOString()
+            };
             if (!Array.isArray(book.activity)) book.activity = [];
             book.activity.unshift(entry);
             if (book.activity.length > 40) book.activity = book.activity.slice(0, 40);
         }
 
         async function syncLedgerToCloud(book, actionDescription = null) {
-            if (!book) book = getActiveBook();
-            if (!Array.isArray(book.users)) book.users = [];
-            if (!Array.isArray(book.expenses)) book.expenses = [];
-            if (!Array.isArray(book.activity)) book.activity = [];
-
-            if (currentCloudUser && book.id === 'b_default') {
-                const newId = 'b_' + currentCloudUser.uid.slice(0, 8) + '_' + Date.now();
-                if (state.currentBookId === 'b_default') state.currentBookId = newId;
-                book.id = newId;
-            }
-
+            if (!book) return false;
             if (actionDescription) logActivity(book, actionDescription);
             persistLocalCache();
             renderBookSlider();
@@ -1185,24 +1341,31 @@
 
             if (!currentCloudUser) return true;
 
+            if (book.id === 'b_default') {
+                const oldId = book.id;
+                book.id = `b_${sanitizeDbKey(currentCloudUser.uid.slice(0, 8))}_${Date.now()}`;
+                if (state.currentBookId === oldId) state.currentBookId = book.id;
+            }
+
+            const safeBookId = sanitizeDbKey(book.id);
+            const safeAuthUid = sanitizeDbKey(currentCloudUser.uid);
+
             const usersMap = {};
-            book.users.forEach((u, idx) => {
-                const safeUid = sanitizeDbKey(u.id);
-                usersMap[safeUid] = { ...u, id: safeUid, order: idx };
+            (book.users || []).forEach((u, idx) => {
+                if (u && u.id) usersMap[sanitizeDbKey(u.id)] = { ...u, order: idx };
             });
+
             const expensesMap = {};
-            book.expenses.forEach(e => {
-                const safeEid = sanitizeDbKey(e.id);
-                expensesMap[safeEid] = { ...e, id: safeEid };
+            (book.expenses || []).forEach(e => {
+                if (e && e.id) expensesMap[sanitizeDbKey(e.id)] = e;
             });
+
             const activityMap = {};
-            book.activity.slice(0, 40).forEach(a => {
-                const safeAid = sanitizeDbKey(a.id);
-                activityMap[safeAid] = { ...a, id: safeAid };
+            (book.activity || []).slice(0, 40).forEach(a => {
+                if (a && a.id) activityMap[sanitizeDbKey(a.id)] = a;
             });
 
             const membersMap = { ...(book.members || {}) };
-            const safeAuthUid = sanitizeDbKey(currentCloudUser.uid);
             membersMap[safeAuthUid] = {
                 name: currentCloudUser.displayName || currentCloudUser.email || 'Member',
                 email: currentCloudUser.email || ''
@@ -1219,62 +1382,59 @@
                 members: membersMap
             };
 
+            isCloudSyncing = true;
+            updateSyncQueueIndicator();
             try {
-                await set(ref(fbDb, `ledgers/${sanitizeDbKey(book.id)}`), ledgerPayload);
-                await set(ref(fbDb, `userIndex/${safeAuthUid}/ledgers/${sanitizeDbKey(book.id)}`), true);
+                await set(ref(fbDb, `ledgers/${safeBookId}`), ledgerPayload);
+                await set(ref(fbDb, `userIndex/${safeAuthUid}/ledgers/${safeBookId}`), true);
+                hasPendingOfflineWrite = false;
                 subscribeToLedger(book.id);
                 return true;
             } catch (err) {
                 console.error("Cloud sync error:", err);
+                hasPendingOfflineWrite = true;
                 showNotification(`Cloud Sync Error (${book.name}): ${err.message}`, "error", 5000);
                 return false;
+            } finally {
+                isCloudSyncing = false;
+                updateSyncQueueIndicator();
             }
         }
 
         function syncUserMetaToCloud() {
             persistLocalCache();
             if (!currentCloudUser) return;
+            const safeUid = sanitizeDbKey(currentCloudUser.uid);
             const ledgerIds = {};
             state.books.forEach(b => {
-                if (b.id && b.id !== 'b_default') ledgerIds[b.id] = true;
+                if (b.id && b.id !== 'b_default') ledgerIds[sanitizeDbKey(b.id)] = true;
             });
-            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/rosters`), state.rosters).catch(() => {});
-            set(ref(fbDb, `userIndex/${currentCloudUser.uid}/theme`), state.theme).catch(() => {});
-            if (Object.keys(ledgerIds).length > 0) {
-                set(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers`), ledgerIds).catch(() => {});
-            }
+            update(ref(fbDb, `userIndex/${safeUid}`), {
+                ledgers: ledgerIds,
+                rosters: state.rosters,
+                theme: state.theme
+            }).catch(() => {});
         }
 
         function subscribeToLedger(ledgerId) {
-            if (!ledgerId || ledgerId === 'b_default' || ledgerListeners[ledgerId]) return;
-            const lRef = ref(fbDb, `ledgers/${ledgerId}`);
-            ledgerListeners[ledgerId] = onValue(lRef, (snap) => {
+            const safeId = sanitizeDbKey(ledgerId);
+            if (!safeId || ledgerListeners[safeId]) return;
+            const lRef = ref(fbDb, `ledgers/${safeId}`);
+            ledgerListeners[safeId] = onValue(lRef, (snap) => {
                 const val = snap.val();
                 if (!val) return;
                 const norm = normalizeBook(val, ledgerId);
                 norm.users.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-                const idx = state.books.findIndex(b => b.id === ledgerId);
-                if (idx !== -1) {
-                    state.books[idx] = norm;
-                } else {
-                    state.books.push(norm);
-                }
-
-                // Remove empty b_default placeholder if real cloud ledgers exist
-                if (state.books.length > 1) {
-                    const defIdx = state.books.findIndex(b => b.id === 'b_default' && b.users.length === 0 && b.expenses.length === 0);
-                    if (defIdx !== -1) {
-                        state.books.splice(defIdx, 1);
-                        if (state.currentBookId === 'b_default') state.currentBookId = state.books[0].id;
-                    }
-                }
+                const idx = state.books.findIndex(b => b.id === norm.id);
+                if (idx !== -1) state.books[idx] = norm;
+                else state.books.push(norm);
 
                 persistLocalCache();
                 renderBookSlider();
                 renderAllTabs();
                 processRecurringExpenses(norm);
             }, (err) => {
-                console.warn("Ledger read warning:", ledgerId, err.message);
+                console.warn("Ledger subscription error:", safeId, err.message);
             });
         }
 
@@ -1283,15 +1443,17 @@
             const inviteLedgerId = params.get('invite');
             if (!inviteLedgerId) return;
 
+            const safeLedgerId = sanitizeDbKey(inviteLedgerId);
+            const safeUid = sanitizeDbKey(user.uid);
             try {
-                const lRef = ref(fbDb, `ledgers/${inviteLedgerId}`);
+                const lRef = ref(fbDb, `ledgers/${safeLedgerId}`);
                 const snap = await get(lRef);
                 if (snap.exists()) {
-                    await set(ref(fbDb, `ledgers/${inviteLedgerId}/members/${user.uid}`), {
-                        name: user.displayName || user.email,
-                        email: user.email
+                    await set(ref(fbDb, `ledgers/${safeLedgerId}/members/${safeUid}`), {
+                        name: user.displayName || user.email || 'Member',
+                        email: user.email || ''
                     });
-                    await set(ref(fbDb, `userIndex/${user.uid}/ledgers/${inviteLedgerId}`), true);
+                    await set(ref(fbDb, `userIndex/${safeUid}/ledgers/${safeLedgerId}`), true);
 
                     state.currentBookId = inviteLedgerId;
                     subscribeToLedger(inviteLedgerId);
@@ -1300,9 +1462,9 @@
                     showNotification("Invite link invalid or expired.", "error");
                 }
             } catch (e) {
-                showNotification("Ask the owner to authorize " + user.email + " in Invite settings.", "error", 6000);
+                showNotification("Ask the owner to authorize " + (user.email || 'your account') + " in Invite settings.", "error", 6000);
             } finally {
-                window.history.replaceState({}, document.title, window.location.pathname);
+                try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
             }
         }
 
@@ -1310,6 +1472,8 @@
             const btnText = document.getElementById('authBtnText');
             const dot = document.getElementById('authDot');
             const statusLabel = document.getElementById('syncStatusLabel');
+            const wizBtn = document.getElementById('wizardSignInBtn');
+            const wizTitle = document.getElementById('wizardStep1Title');
             if (user) {
                 const firstName = (user.displayName || user.email || 'Synced').split(' ')[0];
                 if (btnText) btnText.textContent = firstName;
@@ -1318,6 +1482,8 @@
                     statusLabel.className = "flex items-center text-emerald-600 dark:text-emerald-400";
                     statusLabel.innerHTML = `<span class="h-2 w-2 bg-emerald-500 rounded-full mr-2"></span>Synced (${user.email})`;
                 }
+                if (wizBtn) wizBtn.textContent = "Signed In ✓";
+                if (wizTitle) wizTitle.textContent = `Step 1: Signed in (${firstName})`;
             } else {
                 if (btnText) btnText.textContent = "Sign In";
                 if (dot) dot.className = "h-2 w-2 rounded-full bg-amber-400";
@@ -1325,14 +1491,29 @@
                     statusLabel.className = "flex items-center text-amber-600 dark:text-amber-400";
                     statusLabel.innerHTML = `<span class="h-2 w-2 bg-amber-500 rounded-full mr-2"></span>Sign in first to save data`;
                 }
+                if (wizBtn) wizBtn.textContent = "Sign In";
+                if (wizTitle) wizTitle.textContent = "Step 1: Sign in with Google";
             }
+            updateSyncQueueIndicator();
             refreshOnboardingGuide();
         }
 
         async function toggleAuth() {
             if (currentCloudUser) {
+                Object.keys(ledgerListeners).forEach(k => {
+                    if (typeof ledgerListeners[k] === 'function') ledgerListeners[k]();
+                    delete ledgerListeners[k];
+                });
                 await signOut(fbAuth);
-                showNotification("Signed out");
+                const def = getDefaultState();
+                state.books = def.books;
+                state.rosters = def.rosters;
+                state.currentBookId = def.currentBookId;
+                state.onboardingDismissed = false;
+                persistLocalCache();
+                renderBookSlider();
+                renderAllTabs();
+                showNotification("Signed out — switched to local mode");
             } else {
                 try {
                     await signInWithPopup(fbAuth, fbProvider);
@@ -1347,10 +1528,11 @@
             if (localData) {
                 try {
                     const parsed = JSON.parse(localData);
-                    state.books = (parsed.books || getDefaultState().books).map(b => normalizeBook(b));
-                    state.rosters = parsed.rosters || [];
+                    state.books = (parsed.books && parsed.books.length > 0 ? parsed.books : getDefaultState().books).map(b => normalizeBook(b));
+                    state.rosters = Array.isArray(parsed.rosters) ? parsed.rosters : [];
                     state.currentBookId = parsed.currentBookId || state.books[0].id;
                     state.theme = parsed.theme || 'light';
+                    state.onboardingDismissed = !!parsed.onboardingDismissed;
                 } catch (e) {
                     const def = getDefaultState();
                     state.books = def.books; state.rosters = def.rosters; state.currentBookId = def.currentBookId; state.theme = def.theme;
@@ -1364,64 +1546,73 @@
 
             if (new URLSearchParams(window.location.search).get('invite')) {
                 showNotification("Tap 'Sign In' at the top right to accept your invite", "success", 6000);
+            } else if (!localData && !state.onboardingDismissed) {
+                setTimeout(() => {
+                    if (!currentCloudUser) openModal('firstTimeSetupModal');
+                }, 350);
             }
+
+            window.addEventListener('online', () => {
+                updateSyncQueueIndicator();
+                if (currentCloudUser) syncLedgerToCloud(getActiveBook());
+            });
+            window.addEventListener('offline', () => {
+                updateSyncQueueIndicator();
+                showNotification("You are offline — changes saved locally", "error", 3500);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                const tag = document.activeElement?.tagName;
+                const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+                if (e.key === 'Escape') {
+                    ['firstTimeSetupModal', 'inviteModal', 'addExpenseModal', 'receiptViewerModal', 'addAdvanceModal', 'calculatorModal', 'createBookModal', 'createRosterModal', 'importRosterModal', 'partialSettleModal', 'deleteConfirmModal', 'deleteBookConfirmModal', 'deleteFriendConfirmModal', 'friendWarningModal', 'resetConfirmModal', 'certificateModal'].forEach(id => closeModal(id));
+                } else if (e.key === '/' && !isTyping) {
+                    e.preventDefault();
+                    switchTab('expenses');
+                    setTimeout(() => document.getElementById('expenseSearch')?.focus(), 60);
+                }
+            });
 
             onAuthStateChanged(fbAuth, async (user) => {
                 currentCloudUser = user;
                 updateAuthUI(user);
 
                 if (user) {
+                    closeFirstTimeSetup(true);
+                    renderSyncSkeletons();
                     await acceptPendingInvite(user);
 
-                    const uIdxRef = ref(fbDb, `userIndex/${user.uid}`);
+                    const safeUid = sanitizeDbKey(user.uid);
+                    const uIdxRef = ref(fbDb, `userIndex/${safeUid}`);
                     try {
                         const snap = await get(uIdxRef);
                         const idxData = snap.val();
-                        const remoteLedgerIds = idxData ? Object.keys(idxData.ledgers || {}) : [];
-
                         if (idxData) {
                             if (Array.isArray(idxData.rosters)) state.rosters = idxData.rosters;
                             if (idxData.theme) { state.theme = idxData.theme; updateThemeUI(state.theme === 'dark'); }
-                        }
-
-                        if (remoteLedgerIds.length > 0) {
-                            const localUnsynced = state.books.filter(b => b.id === 'b_default' && (b.users.length > 0 || b.expenses.length > 0));
-                            state.books = [...localUnsynced];
-                            remoteLedgerIds.forEach(id => subscribeToLedger(id));
-                            if (localUnsynced.length > 0) {
-                                for (const b of localUnsynced) {
-                                    await syncLedgerToCloud(b, "synced local ledger");
+                            const remoteLedgerIds = Object.keys(idxData.ledgers || {});
+                            if (remoteLedgerIds.length > 0) {
+                                const hasLocalEntries = state.books.some(b => b.id !== 'b_default' || (b.expenses && b.expenses.length > 0) || (b.users && b.users.length > 0));
+                                if (!hasLocalEntries) state.books = [];
+                                remoteLedgerIds.forEach(id => subscribeToLedger(id));
+                                if (!state.books.some(b => b.id === state.currentBookId)) {
+                                    state.currentBookId = remoteLedgerIds[0];
                                 }
-                            }
-                            if (!remoteLedgerIds.includes(state.currentBookId) && remoteLedgerIds[0]) {
-                                state.currentBookId = remoteLedgerIds[0];
+                            } else {
+                                const activeBook = getActiveBook();
+                                await syncLedgerToCloud(activeBook, "created ledger");
+                                syncUserMetaToCloud();
                             }
                         } else {
-                            // Brand new cloud user: migrate current local books cleanly once
-                            const booksToMigrate = state.books.map(b => ({
-                                ...b,
-                                id: b.id === 'b_default' ? ('b_' + user.uid.slice(0, 8) + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)) : b.id
-                            }));
-                            state.books = booksToMigrate;
-                            if (booksToMigrate[0]) state.currentBookId = booksToMigrate[0].id;
-                            for (const b of booksToMigrate) {
-                                await syncLedgerToCloud(b, "created ledger");
-                            }
+                            const activeBook = getActiveBook();
+                            await syncLedgerToCloud(activeBook, "created ledger");
                             syncUserMetaToCloud();
-                            showNotification("Cloud sync enabled");
+                            showNotification("Signed in — cloud save ready");
                         }
                     } catch (err) {
-                        showNotification("Failed to load cloud profile: " + err.message, "error", 5000);
+                        console.error("Failed reading userIndex:", err);
+                        showNotification("Cloud profile check failed: " + err.message, "error", 5000);
                     }
-                } else {
-                    // Signed out: isolate offline storage from cloud ledgers
-                    Object.values(ledgerListeners).forEach(unsub => { if (typeof unsub === 'function') unsub(); });
-                    for (const k in ledgerListeners) delete ledgerListeners[k];
-                    const def = getDefaultState();
-                    state.books = def.books;
-                    state.rosters = def.rosters;
-                    state.currentBookId = def.currentBookId;
-                    persistLocalCache();
                     renderBookSlider();
                     renderAllTabs();
                 }
@@ -1431,16 +1622,16 @@
         function processRecurringExpenses(book) {
             const now = new Date();
             let addedAny = false;
-            book.expenses.forEach(e => {
+            (book.expenses || []).forEach(e => {
                 if (e.isRecurring && !e.recurrenceSpawned) {
                     const expDate = new Date(e.date);
                     const nextDue = new Date(expDate);
                     nextDue.setMonth(nextDue.getMonth() + 1);
-                    if (now >= nextDue) {
+                    if (!isNaN(nextDue.getTime()) && now >= nextDue) {
                         e.recurrenceSpawned = true;
                         book.expenses.push({
                             ...e,
-                            id: 'e_' + Date.now() + Math.random().toString(36).slice(2, 5),
+                            id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
                             date: nextDue.toISOString(),
                             isRecurring: true,
                             recurrenceSpawned: false
@@ -1452,23 +1643,38 @@
             if (addedAny) syncLedgerToCloud(book, "auto-logged recurring expense");
         }
 
-        const formatMoney = (amount) => {
-            const num = Number(amount);
-            const safeNum = Number.isFinite(num) ? num : 0;
-            const formatted = new Intl.NumberFormat('en-IN', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(Math.abs(safeNum));
-            return `${safeNum < 0 ? '-' : ''}₹${formatted}`;
+        const formatMoney = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(parseFloat(amount) || 0);
+        const getUserById = (id) => (getActiveBook().users || []).find(u => u.id === id);
+        const getLocalDatetime = (iso = null) => {
+            const d = iso ? new Date(iso) : new Date();
+            if (isNaN(d.getTime())) return new Date().toISOString().slice(0, 16);
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            return d.toISOString().slice(0, 16);
         };
-        const getUserById = (id) => getActiveBook().users.find(u => u.id === id);
-        const getLocalDatetime = (iso = null) => { const d = iso ? new Date(iso) : new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
+        function copyToClipboardSafe(text, successMsg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => showNotification(successMsg)).catch(() => fallbackCopy(text, successMsg));
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+        function fallbackCopy(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showNotification(successMsg); } catch (e) { showNotification("Copy failed", "error"); }
+            document.body.removeChild(ta);
+        }
 
         // Invite Handlers
         function openInviteModal() {
             const book = getActiveBook();
             document.getElementById('inviteLedgerTitle').textContent = book.name;
-            const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${book.id}`;
+            const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(book.id)}`;
             document.getElementById('inviteLinkInput').value = inviteUrl;
             renderAuthorizedEmails();
             openModal('inviteModal');
@@ -1478,7 +1684,7 @@
             const book = getActiveBook();
             const el = document.getElementById('authorizedEmailsList');
             const emails = Object.keys(book.invitedEmails || {}).map(decodeEmailKey);
-            const members = Object.values(book.members || {}).map(m => m.email).filter(Boolean);
+            const members = Object.values(book.members || {}).map(m => m && m.email).filter(Boolean);
             const all = Array.from(new Set([...emails, ...members]));
             el.innerHTML = all.length > 0
                 ? `<span class="text-slate-400 uppercase text-[10px] font-bold block mb-1">Authorized Members</span>${all.join(', ')}`
@@ -1500,25 +1706,22 @@
         }
 
         function copyInviteLink() {
-            const input = document.getElementById('inviteLinkInput');
-            input.select();
-            document.execCommand('copy');
-            showNotification("Invite link copied");
+            copyToClipboardSafe(document.getElementById('inviteLinkInput').value, "Invite link copied");
         }
 
         function shareInviteWhatsApp() {
             const book = getActiveBook();
             const url = document.getElementById('inviteLinkInput').value;
-            window.open(`https://wa.me/?text=${encodeURIComponent(`Join "${book.name}" on AccrualWorld:\n${url}`)}`, '_blank');
+            window.open(`https://wa.me/?text=${encodeURIComponent(`Join "${book.name}" on Accrual world by sharath:\n${url}`)}`, '_blank');
         }
 
         function shareInviteEmail() {
             const book = getActiveBook();
             const url = document.getElementById('inviteLinkInput').value;
-            window.open(`mailto:?subject=${encodeURIComponent(`Join "${book.name}" on AccrualWorld`)}&body=${encodeURIComponent(`Join our shared expense ledger "${book.name}":\n${url}`)}`);
+            window.open(`mailto:?subject=${encodeURIComponent(`Join "${book.name}" on Accrual world by sharath`)}&body=${encodeURIComponent(`Join our shared expense ledger "${book.name}":\n${url}`)}`);
         }
 
-        // Receipt Compression
+        // Receipt Photo Compression
         function handleReceiptUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1549,8 +1752,8 @@
             openModal('receiptViewerModal');
         }
 
-        // Multi-Currency
-        const defaultFxRates = { INR: 1, USD: 84.5, EUR: 91.2, GBP: 107.0, AED: 23.0, SGD: 63.0, THB: 2.45 };
+        // Multi-Currency Helpers (INR base)
+        const defaultFxRates = { INR: 1, EUR: 91.2, GBP: 107.0, AED: 23.0, SGD: 63.0, THB: 2.45 };
         function currencyChanged() {
             const cur = document.getElementById('expCurrency').value;
             const row = document.getElementById('fxRateRow');
@@ -1596,7 +1799,9 @@
         }
 
         function openModal(modalId) {
-            if (state.users.length === 0 && (modalId === 'addExpenseModal' || modalId === 'addAdvanceModal')) { showNotification("Add members in the Friends tab first", "error"); return; }
+            document.getElementById('emojiPicker')?.classList.add('hidden');
+            const users = getActiveBook().users || [];
+            if (users.length === 0 && (modalId === 'addExpenseModal' || modalId === 'addAdvanceModal')) { showNotification("Add members in the Friends tab first", "error"); return; }
             if (modalId === 'createRosterModal') { editingRosterIndex = null; document.getElementById('createRosterForm').reset(); }
             if(modalId === 'addExpenseModal' && !editingExpenseId) {
                 document.getElementById('expenseForm').reset();
@@ -1609,15 +1814,16 @@
                 document.getElementById('expDate').value = getLocalDatetime();
                 document.getElementById('expMultiPayerToggle').checked = false; toggleMultiPayer();
                 
+                const expenses = getActiveBook().expenses || [];
                 let lastSplits=null, lastType='equal', lastConfigs=null;
-                if(state.expenses.length>0) { const e = state.expenses[state.expenses.length-1]; if(e.category!=='Advance/Transfer'){ lastSplits=e.splitBetween; lastType=e.splitType; lastConfigs=e.splitConfigs; }}
+                if(expenses.length>0) { const e = expenses[expenses.length-1]; if(e.category!=='Advance/Transfer'){ lastSplits=e.splitBetween; lastType=e.splitType; lastConfigs=e.splitConfigs; }}
                 populateFormOptions(lastSplits, lastType, lastConfigs);
                 document.getElementById('liveReceiptPreview').classList.add('hidden');
             } else if (modalId === 'addAdvanceModal') {
-                if(state.users.length < 2) { showNotification("Add at least 2 members first", "error"); return; }
+                if(users.length < 2) { showNotification("Add at least 2 members first", "error"); return; }
                 document.getElementById('advanceForm').reset();
                 const f = document.getElementById('advFrom'), t = document.getElementById('advTo'); f.innerHTML=''; t.innerHTML='';
-                state.users.forEach(u=>{ f.appendChild(new Option(u.name,u.id)); t.appendChild(new Option(u.name,u.id)); });
+                users.forEach(u=>{ f.appendChild(new Option(u.name,u.id)); t.appendChild(new Option(u.name,u.id)); });
                 t.selectedIndex=1;
             } else if (modalId === 'importRosterModal') renderImportRosterList();
             
@@ -1629,9 +1835,9 @@
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            document.getElementById('tab-' + tabName).classList.remove('hidden');
+            document.getElementById('tab-' + tabName)?.classList.remove('hidden');
             document.getElementById('btn-' + tabName)?.classList.add('active');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
             renderAllTabs();
         }
 
@@ -1649,13 +1855,7 @@
             const p = document.getElementById('emojiPicker'); if(!p) return; p.innerHTML='';
             emojis.forEach(e => {
                 const b=document.createElement('button'); b.type='button'; b.className='text-xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition'; b.textContent=e;
-                b.onclick=(ev)=>{
-                    ev.stopPropagation();
-                    currentEmoji=e;
-                    document.getElementById('friendEmojiBtn').textContent=e;
-                    p.classList.add('hidden');
-                };
-                p.appendChild(b);
+                b.onclick=()=>{currentEmoji=e; document.getElementById('friendEmojiBtn').textContent=e; p.classList.add('hidden');}; p.appendChild(b);
             });
         }
 
@@ -1671,11 +1871,11 @@
             let total = 0; const grid = document.getElementById('portfolioBookGrid'); if(grid) grid.innerHTML='';
             state.books.forEach((b, i) => {
                 const safeExpenses = b.expenses || [];
-                const bookT = safeExpenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+parseFloat(e.amount),0); total+=bookT;
+                const bookT = safeExpenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+(parseFloat(e.amount)||0),0); total+=bookT;
                 const memberCount = Object.keys(b.members || {}).length;
                 const isActive = b.id === state.currentBookId;
                 const bdg = isActive ? `<span class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold rounded-full">Active</span>` : '';
-                grid.insertAdjacentHTML('beforeend', `<div onclick="switchBook('${b.id}')" class="fin-card fin-card-interactive p-5 cursor-pointer stagger-item ${isActive ? 'border-indigo-400 dark:border-indigo-600' : ''}" style="animation-delay:${i*0.04}s"><div class="flex justify-between items-start gap-2"><h3 class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${b.name}</h3>${bdg}</div><div class="text-xs text-slate-500 mt-1">${(b.users || []).length} members · ${safeExpenses.length} entries${memberCount > 1 ? ` · ${memberCount} synced` : ''}</div><div class="mt-3 font-display text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">${formatMoney(bookT)}</div></div>`);
+                grid?.insertAdjacentHTML('beforeend', `<div onclick="switchBook('${b.id}')" class="fin-card fin-card-interactive p-5 cursor-pointer stagger-item ${isActive ? 'border-indigo-400 dark:border-indigo-600' : ''}" style="animation-delay:${i*0.04}s"><div class="flex justify-between items-start gap-2"><h3 class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${b.name}</h3>${bdg}</div><div class="text-xs text-slate-500 mt-1">${(b.users || []).length} members · ${safeExpenses.length} entries${memberCount > 1 ? ` · ${memberCount} synced` : ''}</div><div class="mt-3 font-display rupee-amount text-xl font-extrabold text-slate-900 dark:text-white">${formatMoney(bookT)}</div></div>`);
             });
             document.getElementById('globalTotalSpend').textContent = formatMoney(total);
             document.getElementById('globalBookCount').textContent = state.books.length;
@@ -1689,7 +1889,7 @@
             state.rosters.forEach((r,i)=>{
                 const div = document.createElement('div');
                 div.className = "px-5 py-3.5 flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
-                div.innerHTML = `<div class="truncate pr-4 flex-grow"><h4 class="text-sm font-bold text-slate-900 dark:text-white">${r.name}</h4><p class="text-xs text-slate-500 mt-0.5 truncate">${r.members.map(m=>m.emoji+' '+m.name).join(', ')}</p></div><div class="flex items-center space-x-1"><button onclick="editRoster(${i})" class="p-2 text-slate-400 hover:text-indigo-600 rounded-lg"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="deleteRoster(${i})" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+                div.innerHTML = `<div class="truncate pr-4 flex-grow"><h4 class="text-sm font-bold text-slate-900 dark:text-white">${r.name}</h4><p class="text-xs text-slate-500 mt-0.5 truncate">${(r.members||[]).map(m=>m.emoji+' '+m.name).join(', ')}</p></div><div class="flex items-center space-x-1"><button onclick="editRoster(${i})" class="p-2 text-slate-400 hover:text-indigo-600 rounded-lg tactile-press"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="deleteRoster(${i})" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg tactile-press"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
                 list.appendChild(div);
             });
         }
@@ -1698,12 +1898,14 @@
             const l=document.getElementById('importRosterList'), m=document.getElementById('emptyRosterMsg'); if(!l||!m)return; l.innerHTML='';
             if(state.rosters.length===0){ m.classList.remove('hidden'); return; } m.classList.add('hidden');
             state.rosters.forEach((r,i) => {
-                l.insertAdjacentHTML('beforeend', `<button onclick="importRoster(${i})" class="w-full text-left px-4 py-3.5 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 rounded-xl flex justify-between items-center transition"><div class="truncate pr-3"><div class="text-sm font-bold text-slate-900 dark:text-white">${r.name}</div><div class="text-xs text-slate-500 mt-0.5">${r.members.length} Members</div></div><span class="text-indigo-600 font-bold text-sm">+ Import</span></button>`);
+                l.insertAdjacentHTML('beforeend', `<button onclick="importRoster(${i})" class="w-full text-left px-4 py-3.5 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 rounded-xl flex justify-between items-center transition tactile-press"><div class="truncate pr-3"><div class="text-sm font-bold text-slate-900 dark:text-white">${r.name}</div><div class="text-xs text-slate-500 mt-0.5">${(r.members||[]).length} Members</div></div><span class="text-indigo-600 font-bold text-sm">+ Import</span></button>`);
             });
         }
 
         function renderDashboard() {
             const book = getActiveBook();
+            const users = book.users || [];
+            const expenses = book.expenses || [];
             const balances = calculateNetBalances();
             const sets = calculateSettlements(balances);
             document.getElementById('dashboardBookName').textContent = book.name;
@@ -1712,23 +1914,22 @@
             if (sharedCount > 1) { sharedBadge.textContent = `${sharedCount} Collaborators`; sharedBadge.classList.remove('hidden'); }
             else { sharedBadge.classList.add('hidden'); }
 
-            const tSpend = state.expenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+            const tSpend = expenses.filter(e=>e.category!=='Advance/Transfer').reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
             document.getElementById('totalGroupSpend').textContent = formatMoney(tSpend);
 
-            // Personal Net Position
             const myBanner = document.getElementById('myNetPositionBanner');
-            if (currentCloudUser && state.users.length > 0) {
-                const myFriend = state.users.find(u =>
-                    (u.email && u.email.toLowerCase() === currentCloudUser.email.toLowerCase()) ||
+            if (currentCloudUser && users.length > 0) {
+                const myFriend = users.find(u =>
+                    (u.email && u.email.toLowerCase() === (currentCloudUser.email || '').toLowerCase()) ||
                     (currentCloudUser.displayName && u.name.toLowerCase() === currentCloudUser.displayName.split(' ')[0].toLowerCase())
                 );
                 if (myFriend) {
                     const myBal = balances[myFriend.id] || 0;
                     myBanner.classList.remove('hidden');
                     if (myBal > 0.01) {
-                        myBanner.innerHTML = `<span class="text-slate-300">Your Net Position (${myFriend.name})</span><span class="text-emerald-400 font-bold tabular-nums">+${formatMoney(myBal)} Owed to you</span>`;
+                        myBanner.innerHTML = `<span class="text-slate-300">Your Net Position (${myFriend.name})</span><span class="text-emerald-400 font-bold rupee-amount">+${formatMoney(myBal)} Owed to you</span>`;
                     } else if (myBal < -0.01) {
-                        myBanner.innerHTML = `<span class="text-slate-300">Your Net Position (${myFriend.name})</span><span class="text-rose-400 font-bold tabular-nums">-${formatMoney(Math.abs(myBal))} You owe</span>`;
+                        myBanner.innerHTML = `<span class="text-slate-300">Your Net Position (${myFriend.name})</span><span class="text-rose-400 font-bold rupee-amount">-${formatMoney(Math.abs(myBal))} You owe</span>`;
                     } else {
                         myBanner.innerHTML = `<span class="text-slate-300">Your Net Position (${myFriend.name})</span><span class="text-slate-400">All settled up</span>`;
                     }
@@ -1738,7 +1939,6 @@
             renderAnalyticsChart();
             renderMemberSpendComparison();
 
-            // Settlements
             const stL = document.getElementById('settlementsList'); stL.innerHTML='';
             if(sets.length===0){
                 stL.innerHTML=`<div class="p-8 text-center text-xs font-medium text-slate-500">All balances are settled up.</div>`;
@@ -1746,16 +1946,17 @@
                 sets.forEach((s,i) => {
                     const receiver = getUserById(s.to);
                     const upiLink = receiver?.upi ? `upi://pay?pa=${encodeURIComponent(receiver.upi)}&pn=${encodeURIComponent(receiver.name)}&am=${s.amount.toFixed(2)}&cu=INR` : '';
-                    const upiBtn = upiLink ? `<a href="${upiLink}" class="font-semibold text-[11px] text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition">UPI Pay</a>` : '';
-                    stL.insertAdjacentHTML('beforeend', `<div class="px-5 py-3.5 flex items-center justify-between gap-2 stagger-item" style="animation-delay:${i*0.04}s"><div class="flex items-center space-x-2 min-w-0 text-sm"><span class="font-bold text-slate-900 dark:text-white truncate">${getUserById(s.from)?.name}</span><span class="text-slate-400 text-xs">pays</span><span class="font-bold text-slate-900 dark:text-white truncate">${receiver?.name}</span></div><div class="flex items-center space-x-1.5 flex-shrink-0">${upiBtn}<button onclick="openPartialSettlement('${s.from}','${s.to}',${s.amount})" class="font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition tabular-nums">${formatMoney(s.amount)}</button></div></div>`);
+                    const upiBtn = upiLink ? `<a href="${upiLink}" class="font-semibold text-[11px] text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition tactile-press">UPI Pay</a>` : '';
+                    stL.insertAdjacentHTML('beforeend', `<div class="px-5 py-3.5 flex items-center justify-between gap-2 stagger-item" style="animation-delay:${i*0.04}s"><div class="flex items-center space-x-2 min-w-0 text-sm"><span class="font-bold text-slate-900 dark:text-white truncate">${getUserById(s.from)?.name || 'Member'}</span><span class="text-slate-400 text-xs">pays</span><span class="font-bold text-slate-900 dark:text-white truncate">${receiver?.name || 'Member'}</span></div><div class="flex items-center space-x-1.5 flex-shrink-0">${upiBtn}<button onclick="openPartialSettlement('${s.from}','${s.to}',${s.amount})" class="font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition rupee-amount tactile-press">${formatMoney(s.amount)}</button></div></div>`);
                 });
             }
 
-            // Group Balances
             const sl = document.getElementById('standingsList'); sl.innerHTML='';
-            if(state.users.length===0){ sl.innerHTML=`<div class="p-8 text-center text-xs text-slate-400 font-medium">No members added yet.</div>`; } 
+            if(users.length===0){
+                sl.innerHTML=`<div class="p-8 text-center space-y-3"><p class="text-xs text-slate-500 font-medium">No members in this ledger yet.</p><button onclick="switchTab('friends')" class="btn-outline px-4 py-2 text-xs tactile-press">+ Add Friends</button></div>`;
+            } 
             else {
-                state.users.forEach((u,i) => {
+                users.forEach((u,i) => {
                     const b=balances[u.id]||0;
                     let tC='text-slate-500', sym='', sT='Settled', sBg='bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
                     if(b>0.01){ tC='text-emerald-600 dark:text-emerald-400'; sym='+'; sT='Owed'; sBg='bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'; }
@@ -1764,45 +1965,96 @@
                     let det='';
                     if(Math.abs(b)>0.01){
                         sets.filter(s=>s.from===u.id||s.to===u.id).forEach(s=>{
-                            if(s.from===u.id) det+=`<div class="text-xs text-slate-600 dark:text-slate-300 flex justify-between py-1.5"><span>Owes <strong>${getUserById(s.to)?.name}</strong></span><span class="text-rose-600 font-semibold tabular-nums">${formatMoney(s.amount)}</span></div>`;
-                            if(s.to===u.id) det+=`<div class="text-xs text-slate-600 dark:text-slate-300 flex justify-between py-1.5"><span>Gets back from <strong>${getUserById(s.from)?.name}</strong></span><span class="text-emerald-600 font-semibold tabular-nums">${formatMoney(s.amount)}</span></div>`;
+                            if(s.from===u.id) det+=`<div class="text-xs text-slate-600 dark:text-slate-300 flex justify-between py-1.5"><span>Owes <strong>${getUserById(s.to)?.name}</strong></span><span class="text-rose-600 font-semibold rupee-amount">${formatMoney(s.amount)}</span></div>`;
+                            if(s.to===u.id) det+=`<div class="text-xs text-slate-600 dark:text-slate-300 flex justify-between py-1.5"><span>Gets back from <strong>${getUserById(s.from)?.name}</strong></span><span class="text-emerald-600 font-semibold rupee-amount">${formatMoney(s.amount)}</span></div>`;
                         });
                     }
 
-                    sl.insertAdjacentHTML('beforeend', `<div class="stagger-item" style="animation-delay:${i*0.04}s"><div class="px-5 py-3.5 flex justify-between items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition" onclick="document.getElementById('acc_${u.id}').classList.toggle('hidden')"><div class="flex items-center space-x-3"><div class="bg-slate-100 dark:bg-slate-800 text-lg h-10 w-10 rounded-xl flex items-center justify-center">${u.emoji||'😊'}</div><div><div class="text-sm font-bold text-slate-900 dark:text-white">${u.name}</div><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold ${sBg}">${sT}</span></div></div><span class="text-sm font-bold tabular-nums ${tC}">${sym}${formatMoney(Math.abs(b))}</span></div><div id="acc_${u.id}" class="hidden px-5 pb-3.5 pt-1 bg-slate-50/70 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800">${det||'<div class="text-xs text-slate-400 py-1">No pending balances</div>'}</div></div>`);
+                    sl.insertAdjacentHTML('beforeend', `<div class="stagger-item" style="animation-delay:${i*0.04}s"><div class="px-5 py-3.5 flex justify-between items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition" onclick="document.getElementById('acc_${u.id}').classList.toggle('hidden')"><div class="flex items-center space-x-3"><div class="bg-slate-100 dark:bg-slate-800 text-lg h-10 w-10 rounded-xl flex items-center justify-center">${u.emoji||'😊'}</div><div><div class="text-sm font-bold text-slate-900 dark:text-white">${u.name}</div><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold ${sBg}">${sT}</span></div></div><span class="text-sm font-bold rupee-amount ${tC}">${sym}${formatMoney(Math.abs(b))}</span></div><div id="acc_${u.id}" class="hidden px-5 pb-3.5 pt-1 bg-slate-50/70 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800">${det||'<div class="text-xs text-slate-400 py-1">No pending balances</div>'}</div></div>`);
                 });
             }
 
-            // Activity Feed
-            const actList = document.getElementById('activityLogList');
-            if (actList) {
-                const acts = book.activity || [];
-                actList.innerHTML = acts.length === 0
-                    ? `<div class="p-6 text-center text-xs text-slate-400">No activity recorded yet.</div>`
-                    : acts.slice(0, 15).map(a => `<div class="px-5 py-3 flex justify-between items-center text-xs gap-3"><span class="font-medium text-slate-700 dark:text-slate-300 truncate">${a.text}</span><span class="text-[11px] text-slate-400 font-mono flex-shrink-0">${new Date(a.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></div>`).join('');
+            populateActivityMemberFilter();
+            renderActivityFeed();
+        }
+
+        function toggleActivityFeed() {
+            const list = document.getElementById('activityLogList');
+            const filterBar = document.getElementById('activityFilterBar');
+            const hint = document.getElementById('activityFeedToggleHint');
+            if (!list) return;
+            const willOpen = list.classList.contains('hidden');
+            list.classList.toggle('hidden', !willOpen);
+            filterBar?.classList.toggle('hidden', !willOpen);
+            if (hint) hint.textContent = willOpen ? 'Hide' : 'Show';
+            if (willOpen) renderActivityFeed();
+        }
+
+        function populateActivityMemberFilter() {
+            const sel = document.getElementById('activityMemberFilter');
+            if (!sel) return;
+            const prev = sel.value || 'all';
+            const names = new Set((getActiveBook().users || []).map(u => u.name));
+            if (currentCloudUser) {
+                names.add((currentCloudUser.displayName || currentCloudUser.email || '').split(' ')[0]);
             }
+            const options = [`<option value="all">All Members</option>`];
+            names.forEach(n => {
+                if (n) options.push(`<option value="${n.toLowerCase()}">${n}</option>`);
+            });
+            sel.innerHTML = options.join('');
+            sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'all';
+        }
+
+        function renderActivityFeed() {
+            const actList = document.getElementById('activityLogList');
+            if (!actList) return;
+            const book = getActiveBook();
+            const typeFilter = document.getElementById('activityTypeFilter')?.value || 'all';
+            const memberFilter = document.getElementById('activityMemberFilter')?.value || 'all';
+
+            let acts = [...(book.activity || [])];
+            if (typeFilter === 'expense') {
+                acts = acts.filter(a => /added|edited|deleted|duplicated|recurring/i.test(a.text));
+            } else if (typeFilter === 'transfer') {
+                acts = acts.filter(a => /transfer|settled/i.test(a.text));
+            } else if (typeFilter === 'member') {
+                acts = acts.filter(a => /invited|added |removed |group/i.test(a.text));
+            }
+
+            if (memberFilter !== 'all') {
+                acts = acts.filter(a => (a.text || '').toLowerCase().includes(memberFilter));
+            }
+
+            actList.innerHTML = acts.length === 0
+                ? `<div class="p-6 text-center text-xs text-slate-400">No matching activity entries.</div>`
+                : acts.slice(0, 20).map(a => `<div class="px-5 py-3 flex justify-between items-center text-xs gap-3"><span class="font-medium text-slate-700 dark:text-slate-300 truncate">${a.text}</span><span class="text-[11px] text-slate-400 font-mono flex-shrink-0">${new Date(a.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></div>`).join('');
         }
 
         function renderMemberSpendComparison() {
             const container = document.getElementById('memberSpendComparison');
             if (!container) return;
-            if (state.users.length === 0 || state.expenses.length === 0) { container.innerHTML = ''; return; }
+            const book = getActiveBook();
+            const users = book.users || [];
+            const expenses = book.expenses || [];
+            if (users.length === 0 || expenses.length === 0) { container.innerHTML = ''; return; }
 
             const paidMap = {}, shareMap = {};
-            state.users.forEach(u => { paidMap[u.id] = 0; shareMap[u.id] = 0; });
+            users.forEach(u => { paidMap[u.id] = 0; shareMap[u.id] = 0; });
 
-            state.expenses.forEach(e => {
+            expenses.forEach(e => {
                 if (e.category === 'Advance/Transfer') return;
                 const am = parseFloat(e.amount) || 0;
-                const cnt = e.splitBetween.length;
+                const splitBetween = toArray(e.splitBetween);
+                const cnt = splitBetween.length;
                 if (e.payers && Object.keys(e.payers).length > 0) {
                     Object.entries(e.payers).forEach(([id, v]) => { if (paidMap[id] !== undefined) paidMap[id] += parseFloat(v) || 0; });
                 } else if (e.paidBy && paidMap[e.paidBy] !== undefined) { paidMap[e.paidBy] += am; }
 
                 if (cnt > 0) {
                     let sumS = 0;
-                    if (e.splitType === 'shares') e.splitBetween.forEach(id => sumS += parseFloat(e.splitConfigs?.[id]) || 1);
-                    e.splitBetween.forEach(id => {
+                    if (e.splitType === 'shares') splitBetween.forEach(id => sumS += parseFloat(e.splitConfigs?.[id]) || 1);
+                    splitBetween.forEach(id => {
                         if (shareMap[id] === undefined) return;
                         if (e.splitType === 'equal') shareMap[id] += am / cnt;
                         else if (e.splitType === 'shares') shareMap[id] += sumS > 0 ? am * ((parseFloat(e.splitConfigs?.[id]) || 1) / sumS) : 0;
@@ -1814,11 +2066,11 @@
 
             const maxVal = Math.max(...Object.values(paidMap), ...Object.values(shareMap), 1);
             let html = `<div class="flex justify-between items-center text-[11px] font-semibold text-slate-400"><span class="uppercase tracking-wider">Paid vs. Share</span><div class="flex items-center space-x-3"><span class="flex items-center"><span class="w-2 h-2 rounded-full bg-indigo-500 mr-1"></span>Paid</span><span class="flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-400 mr-1"></span>Share</span></div></div>`;
-            state.users.forEach(u => {
+            users.forEach(u => {
                 const pW = Math.round((paidMap[u.id] / maxVal) * 100);
                 const sW = Math.round((shareMap[u.id] / maxVal) * 100);
                 html += `<div class="space-y-1 text-xs">
-                    <div class="flex justify-between font-medium"><span class="text-slate-800 dark:text-slate-200">${u.emoji || '😊'} ${u.name}</span><span class="text-[11px] text-slate-500 tabular-nums">${formatMoney(paidMap[u.id])} / ${formatMoney(shareMap[u.id])}</span></div>
+                    <div class="flex justify-between font-medium"><span class="text-slate-800 dark:text-slate-200">${u.emoji || '😊'} ${u.name}</span><span class="text-[11px] text-slate-500 rupee-amount">${formatMoney(paidMap[u.id])} / ${formatMoney(shareMap[u.id])}</span></div>
                     <div class="space-y-1">
                         <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-500 h-full rounded-full" style="width:${pW}%"></div></div>
                         <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full rounded-full" style="width:${sW}%"></div></div>
@@ -1830,46 +2082,115 @@
 
         function renderAnalyticsChart() {
             const cc=document.getElementById('analyticsChartContainer'), cl=document.getElementById('analyticsCategoriesList'); if(!cc||!cl)return;
+            const expenses = getActiveBook().expenses || [];
             let c={'Sustenance':0,'Transit':0,'Caffeine':0,'Liquor':0,'Entertainment':0,'Groceries':0,'Accommodation':0,'Bribes':0,'Miscellaneous':0}, t=0;
-            state.expenses.forEach(e=>{if(e.category!=='Advance/Transfer'){const a=parseFloat(e.amount)||0; c[e.category||'Sustenance']+=a; t+=a;}});
+            expenses.forEach(e=>{if(e.category!=='Advance/Transfer'){const a=parseFloat(e.amount)||0; c[e.category||'Sustenance']+=a; t+=a;}});
             if(t===0){ cc.innerHTML=`<svg viewBox="0 0 100 100" class="w-32 h-32 opacity-15"><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" class="text-slate-400" stroke-width="10"></circle></svg>`; cl.innerHTML=`<div class="text-xs text-slate-400 p-2 text-center">No spend data yet</div>`; return;}
             const colD={'Sustenance':'#4f46e5','Transit':'#0284c7','Caffeine':'#16a34a','Liquor':'#9333ea','Entertainment':'#e11d48','Groceries':'#ea580c','Accommodation':'#0d9488','Bribes':'#475569','Miscellaneous':'#64748b'};
             const labels={'Sustenance':'Food','Transit':'Transport','Caffeine':'Coffee','Liquor':'Drinks','Entertainment':'Fun','Groceries':'Groceries','Accommodation':'Stay','Bribes':'Bills','Miscellaneous':'Misc'};
             let acc=0, svg='', h='';
-            Object.entries(c).forEach(([n,a])=>{ const p=(a/t)*100; if(p>0){ svg+=`<circle onclick="filterByCategory('${n}')" cx="50" cy="50" r="34" fill="none" stroke="${colD[n]}" stroke-width="11" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${100-acc+25}" class="transition-all duration-300 cursor-pointer"></circle>`; acc+=p; h+=`<div onclick="filterByCategory('${n}')" class="flex items-center justify-between text-xs cursor-pointer hover:bg-white dark:hover:bg-slate-700/60 px-2.5 py-1.5 rounded-lg transition"><div class="flex items-center space-x-2"><span class="w-2.5 h-2.5 rounded-full" style="background-color:${colD[n]}"></span><span class="text-slate-700 dark:text-slate-200 font-medium">${labels[n]||n}</span></div><span class="font-bold text-slate-900 dark:text-white tabular-nums">${formatMoney(a)}</span></div>`; } });
+            Object.entries(c).forEach(([n,a])=>{ const p=(a/t)*100; if(p>0){ svg+=`<circle onclick="filterByCategory('${n}')" cx="50" cy="50" r="34" fill="none" stroke="${colD[n]}" stroke-width="11" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${100-acc+25}" class="transition-all duration-300 cursor-pointer"></circle>`; acc+=p; h+=`<div onclick="filterByCategory('${n}')" class="flex items-center justify-between text-xs cursor-pointer hover:bg-white dark:hover:bg-slate-700/60 px-2.5 py-1.5 rounded-lg transition"><div class="flex items-center space-x-2"><span class="w-2.5 h-2.5 rounded-full" style="background-color:${colD[n]}"></span><span class="text-slate-700 dark:text-slate-200 font-medium">${labels[n]||n}</span></div><span class="font-bold text-slate-900 dark:text-white rupee-amount">${formatMoney(a)}</span></div>`; } });
             cc.innerHTML=`<svg viewBox="0 0 100 100" class="w-36 h-36"><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="11"></circle>${svg}</svg>`; cl.innerHTML=h;
         }
 
-        function filterByCategory(c) { document.getElementById('expenseSearch').value=c; switchTab('expenses'); renderExpenses(); }
+        function filterByCategory(c) {
+            activeCategoryPill = c || 'ALL';
+            document.getElementById('expenseSearch').value = '';
+            switchTab('expenses');
+            renderExpenses();
+        }
+
+        function toggleExpenseDensity() {
+            compactExpenseView = !compactExpenseView;
+            const label = document.getElementById('viewDensityText');
+            if (label) label.textContent = compactExpenseView ? 'View: Compact' : 'View: Detailed';
+            renderExpenses();
+        }
+
+        function renderCategoryPills() {
+            const pillBox = document.getElementById('activityCategoryPills');
+            if (!pillBox) return;
+            const pills = [
+                { key: 'ALL', label: 'All' },
+                { key: 'Sustenance', label: 'Food' },
+                { key: 'Transit', label: 'Transport' },
+                { key: 'Groceries', label: 'Groceries' },
+                { key: 'Accommodation', label: 'Stay' },
+                { key: 'Bribes', label: 'Bills' },
+                { key: 'Advance/Transfer', label: 'Transfers' }
+            ];
+            pillBox.innerHTML = pills.map(p => {
+                const active = activeCategoryPill === p.key;
+                const cls = active
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300';
+                return `<button type="button" onclick="selectCategoryPill('${p.key}')" class="px-3 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition tactile-press ${cls}">${p.label}</button>`;
+            }).join('');
+        }
+
+        function selectCategoryPill(key) {
+            activeCategoryPill = key;
+            renderExpenses();
+        }
+
+        function getCategoryBadgeHtml(category) {
+            const map = {
+                'Sustenance': { label: 'Food', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' },
+                'Transit': { label: 'Transport', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800' },
+                'Caffeine': { label: 'Coffee', cls: 'bg-lime-50 text-lime-700 border-lime-200 dark:bg-lime-950/50 dark:text-lime-300 dark:border-lime-800' },
+                'Liquor': { label: 'Drinks', cls: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800' },
+                'Entertainment': { label: 'Fun', cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800' },
+                'Groceries': { label: 'Groceries', cls: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800' },
+                'Accommodation': { label: 'Stay', cls: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800' },
+                'Bribes': { label: 'Bills', cls: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
+                'Advance/Transfer': { label: 'Transfer', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' },
+                'Miscellaneous': { label: 'Misc', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800' }
+            };
+            const item = map[category] || map['Miscellaneous'];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${item.cls}">${item.label}</span>`;
+        }
 
         function renderExpenses() {
             const list=document.getElementById('expensesList'); if(!list)return; list.innerHTML='';
+            renderCategoryPills();
+            const expenses = getActiveBook().expenses || [];
             const sv=document.getElementById('expenseSearch')?.value.toLowerCase()||'';
-            let fil=state.expenses; if(sv) fil=fil.filter(e=>e.description.toLowerCase().includes(sv)||(e.category&&e.category.toLowerCase().includes(sv)));
+            let fil=expenses;
+            if(activeCategoryPill !== 'ALL') fil=fil.filter(e=>(e.category||'Sustenance')===activeCategoryPill);
+            if(sv) fil=fil.filter(e=>(e.description||'').toLowerCase().includes(sv)||(e.category&&e.category.toLowerCase().includes(sv)));
             if(filterSavedOnly) fil=fil.filter(e=>e.isSaved);
-            const srt=[...fil].sort((a,b)=>new Date(b.date)-new Date(a.date));
+            const srt=[...fil].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
             if(document.getElementById('expenseCount')) document.getElementById('expenseCount').textContent = `${srt.length} entries`;
 
-            if(srt.length===0){ list.innerHTML=`<div class="p-12 text-center text-xs font-medium text-slate-400">No matching transactions.</div>`; return; }
+            if(srt.length===0){
+                list.innerHTML=`<div class="p-10 text-center space-y-3"><p class="text-xs font-medium text-slate-500">No matching transactions in this ledger.</p><button onclick="editingExpenseId = null; openModal('addExpenseModal')" class="btn-primary px-4 py-2 text-xs tactile-press">+ Add Expense</button></div>`;
+                return;
+            }
 
             let curD='';
             srt.forEach((e,i) => {
                 const d=new Date(e.date), td=new Date(), yd=new Date(td); yd.setDate(yd.getDate()-1);
-                let dS=d.toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'});
-                if(d.toDateString()===td.toDateString()) dS="Today"; else if(d.toDateString()===yd.toDateString()) dS="Yesterday";
+                let dS=isNaN(d.getTime()) ? 'Recent' : d.toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'});
+                if(!isNaN(d.getTime()) && d.toDateString()===td.toDateString()) dS="Today";
+                else if(!isNaN(d.getTime()) && d.toDateString()===yd.toDateString()) dS="Yesterday";
                 if(dS!==curD) { list.insertAdjacentHTML('beforeend', `<div class="bg-slate-50 dark:bg-slate-800/60 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">${dS}</div>`); curD=dS; }
 
                 let pT="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) pT=`${Object.keys(e.payers).length} people`; else if(e.paidBy) pT=getUserById(e.paidBy)?.name||'Unknown';
-                const isS=e.description.startsWith('Settlement:')||e.category==='Advance/Transfer';
+                const isS=(e.description||'').startsWith('Settlement:')||e.category==='Advance/Transfer';
+                const catBadge = getCategoryBadgeHtml(e.category || 'Sustenance');
                 const sB=e.isSaved?`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 ml-1.5">Pinned</span>`:'';
                 const recB=e.isRecurring?`<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-600 ml-1.5">Monthly</span>`:'';
                 const receiptBtn=e.receiptData?`<button onclick="viewReceipt('${e.receiptData}')" class="ml-1.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">Receipt</button>`:'';
                 const fxNote=(e.originalCurrency && e.originalCurrency !== 'INR') ? ` · ${e.originalCurrency} ${e.originalAmount}` : '';
                 const sC=e.isSaved?'text-amber-500':'text-slate-400 hover:text-amber-500';
+                const dupBtn = isS ? '' : `<button onclick="duplicateExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg tactile-press" title="Duplicate Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>`;
 
-                const dupBtn = isS ? '' : `<button onclick="duplicateExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg" title="Duplicate Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>`;
+                const rowPad = compactExpenseView ? 'px-4 py-2.5' : 'px-5 py-3.5';
+                const metaLine = compactExpenseView ? '' : `<div class="text-xs text-slate-500 truncate mt-1 flex items-center flex-wrap gap-1.5">${catBadge}<span>Paid by ${pT}${fxNote}</span></div>`;
+                const dayNum = isNaN(d.getTime()) ? '—' : d.getDate();
+                const monthStr = isNaN(d.getTime()) ? '' : d.toLocaleString('en-us',{month:'short'});
 
-                list.insertAdjacentHTML('beforeend', `<div class="px-5 py-3.5 flex justify-between items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition stagger-item" style="animation-delay:${i*0.02}s"><div class="flex items-center space-x-3 min-w-0"><div class="bg-slate-100 dark:bg-slate-800 rounded-xl p-1.5 text-center w-11 flex-shrink-0"><div class="text-[9px] text-slate-500 uppercase font-bold">${d.toLocaleString('en-us',{month:'short'})}</div><div class="text-sm text-slate-900 dark:text-white font-extrabold leading-tight">${d.getDate()}</div></div><div class="min-w-0"><div class="text-sm font-bold ${isS ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'} truncate flex items-center">${e.description}${sB}${recB}${receiptBtn}</div><div class="text-xs text-slate-500 truncate mt-0.5">Paid by ${pT}${fxNote}</div></div></div><div class="flex items-center space-x-2 flex-shrink-0"><div class="text-sm font-bold text-slate-900 dark:text-white tabular-nums">${formatMoney(e.amount)}</div><div class="flex items-center space-x-0.5 pl-1"><button onclick="toggleSaveExpense('${e.id}')" class="p-1.5 ${sC} rounded-lg" title="Pin Expense"><svg class="h-4 w-4" fill="${e.isSaved?'currentColor':'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg></button>${dupBtn}<button onclick="editExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg" title="Edit Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="confirmDeleteExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg" title="Delete Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div></div></div>`);
+                list.insertAdjacentHTML('beforeend', `<div class="${rowPad} flex justify-between items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition stagger-item" style="animation-delay:${i*0.02}s"><div class="flex items-center space-x-3 min-w-0">${compactExpenseView ? '' : `<div class="bg-slate-100 dark:bg-slate-800 rounded-xl p-1.5 text-center w-11 flex-shrink-0"><div class="text-[9px] text-slate-500 uppercase font-bold">${monthStr}</div><div class="text-sm text-slate-900 dark:text-white font-extrabold leading-tight">${dayNum}</div></div>`}<div class="min-w-0"><div class="text-sm font-bold ${isS ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'} truncate flex items-center">${e.description}${sB}${recB}${receiptBtn}</div>${metaLine}</div></div><div class="flex items-center space-x-2 flex-shrink-0"><div class="text-sm font-bold text-slate-900 dark:text-white rupee-amount">${formatMoney(e.amount)}</div><div class="flex items-center space-x-0.5 pl-1"><button onclick="toggleSaveExpense('${e.id}')" class="p-1.5 ${sC} rounded-lg tactile-press" title="Pin Expense"><svg class="h-4 w-4" fill="${e.isSaved?'currentColor':'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg></button>${dupBtn}<button onclick="editExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg tactile-press" title="Edit Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button><button onclick="confirmDeleteExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg tactile-press" title="Delete Expense"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div></div></div>`);
             });
         }
 
@@ -1882,64 +2203,35 @@
             const countBadge = document.getElementById('friendsCountBadge');
             if (countBadge) countBadge.textContent = `${users.length}`;
             if (users.length === 0) {
-                list.innerHTML = `<div class="p-10 text-center text-xs font-medium text-slate-400">No members added yet.</div>`;
+                list.innerHTML = `<div class="p-8 text-center space-y-2"><p class="text-xs font-medium text-slate-500">No members in this ledger yet.</p><p class="text-[11px] text-slate-400">Use the form above to add friends or invite collaborators.</p></div>`;
                 return;
             }
-            users.forEach((u, i) => {
-                const div = document.createElement('div');
-                div.className = "flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 stagger-item";
-                div.style.animationDelay = `${i * 0.03}s`;
-                div.draggable = true;
-                div.dataset.index = i;
-                div.addEventListener('dragstart', handleDragStart);
-                div.addEventListener('dragover', handleDragOver);
-                div.addEventListener('dragleave', handleDragLeave);
-                div.addEventListener('drop', handleDrop);
-                div.addEventListener('dragend', handleDragEnd);
+            users.forEach((u,i)=>{
+                const div=document.createElement('div'); 
+                div.className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 stagger-item"; 
+                div.style.animationDelay=`${i*0.03}s`; div.draggable=true; div.dataset.index=i;
+                div.addEventListener('dragstart', handleDragStart); div.addEventListener('dragover', handleDragOver); div.addEventListener('dragleave', handleDragLeave); div.addEventListener('drop', handleDrop); div.addEventListener('dragend', handleDragEnd);
                 const subMeta = [u.email, u.upi ? `UPI: ${u.upi}` : ''].filter(Boolean).join(' · ');
-                div.innerHTML = `<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">${u.emoji || '😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
+                div.innerHTML=`<div class="flex items-center space-x-3 min-w-0"><div class="cursor-grab text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div><div class="bg-white dark:bg-slate-700 text-xl h-10 w-10 rounded-xl flex items-center justify-center shadow-2xs flex-shrink-0">${u.emoji||'😊'}</div><div class="min-w-0"><div class="text-sm font-bold text-slate-900 dark:text-white truncate">${u.name}</div>${subMeta ? `<div class="text-[11px] text-slate-500 truncate">${subMeta}</div>` : ''}</div></div><button onclick="requestRemoveFriend('${u.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition tactile-press"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`;
                 list.appendChild(div);
             });
         }
 
         const calculateNetBalances = () => {
-            const activeUsers = getActiveBook().users || [];
-            const activeExpenses = getActiveBook().expenses || [];
-            let b = {};
-            activeUsers.forEach(u => { b[u.id] = 0; });
-            activeExpenses.forEach(e => {
-                const am = parseFloat(e.amount) || 0;
-                const splitList = Array.isArray(e.splitBetween) ? e.splitBetween : [];
-                const cnt = splitList.length;
-                if (am <= 0 || cnt === 0) return;
-
-                let sS = {}, sumS = 0, sP = {}, sumP = 0, sE = {}, sumE = 0;
-                splitList.forEach(id => {
-                    const v = e.splitConfigs?.[id];
-                    if (e.splitType === 'shares') { const s = Math.max(0, parseFloat(v) || 1); sS[id] = s; sumS += s; }
-                    else if (e.splitType === 'percentages') { const p = Math.max(0, parseFloat(v) ?? (100 / cnt)); sP[id] = p; sumP += p; }
-                    else if (e.splitType === 'exact') { const ex = Math.max(0, parseFloat(v) || 0); sE[id] = ex; sumE += ex; }
-                });
-
-                if (e.payers && Object.keys(e.payers).length > 0) {
-                    for (const [id, v] of Object.entries(e.payers)) {
-                        if (b[id] !== undefined) b[id] += parseFloat(v) || 0;
-                    }
-                } else if (e.paidBy && b[e.paidBy] !== undefined) {
-                    b[e.paidBy] += am;
-                }
-
-                splitList.forEach(id => {
-                    if (b[id] === undefined) return;
-                    let d = 0;
-                    if (e.splitType === 'equal') d = am / cnt;
-                    else if (e.splitType === 'shares') d = sumS > 0 ? (am * ((sS[id] || 0) / sumS)) : (am / cnt);
-                    else if (e.splitType === 'percentages') d = sumP > 0 ? (am * ((sP[id] || 0) / sumP)) : (am / cnt);
-                    else if (e.splitType === 'exact') d = sumE > 0 ? (sE[id] || 0) : (am / cnt);
-                    b[id] -= d;
-                });
-            });
-            return b;
+            const book = getActiveBook();
+            const users = book.users || [];
+            const expenses = book.expenses || [];
+            let b={}; users.forEach(u=>b[u.id]=0);
+            expenses.forEach(e=>{
+                const am=parseFloat(e.amount)||0;
+                const splitBetween=toArray(e.splitBetween);
+                const cnt=splitBetween.length;
+                if(cnt===0)return;
+                let sS={}, sumS=0, sP={}, sumP=0, sE={}, sumE=0;
+                splitBetween.forEach(id=>{ const v=e.splitConfigs?.[id]; if(e.splitType==='shares'){const s=parseFloat(v)||1; sS[id]=s; sumS+=s;} else if(e.splitType==='percentages'){const p=parseFloat(v)||(100/cnt); sP[id]=p; sumP+=p;} else if(e.splitType==='exact'){const ex=parseFloat(v)||(am/cnt); sE[id]=ex; sumE+=ex;} });
+                if(e.payers&&Object.keys(e.payers).length>0){ for(const [id,v] of Object.entries(e.payers)) if(b[id]!==undefined) b[id]+=parseFloat(v)||0; } else if(e.paidBy&&b[e.paidBy]!==undefined) b[e.paidBy]+=am;
+                splitBetween.forEach(id=>{ if(b[id]===undefined)return; let d=0; if(e.splitType==='equal') d=am/cnt; else if(e.splitType==='shares') d=sumS>0?(am*(sS[id]/sumS)):0; else if(e.splitType==='percentages') d=sumP>0?(am*(sP[id]/100)):0; else if(e.splitType==='exact') d=sE[id]; b[id]-=d; });
+            }); return b;
         };
 
         const calculateSettlements = (nb) => {
@@ -1950,10 +2242,10 @@
             return s;
         };
 
-        function handleDragStart(e) { dragSrcEl=this; e.dataTransfer.effectAllowed='move'; this.style.opacity='0.4'; }
+        function handleDragStart(e) { dragSrcEl=this; if(e.dataTransfer) e.dataTransfer.effectAllowed='move'; this.style.opacity='0.4'; }
         function handleDragOver(e) { e.preventDefault(); this.classList.add('border-indigo-400'); return false; }
         function handleDragLeave() { this.classList.remove('border-indigo-400'); }
-        function handleDrop(e) { e.stopPropagation(); if(dragSrcEl!==this){ const s=parseInt(dragSrcEl.dataset.index), t=parseInt(this.dataset.index), u=state.users[s]; state.users.splice(s,1); state.users.splice(t,0,u); syncLedgerToCloud(getActiveBook()); } return false; }
+        function handleDrop(e) { e.stopPropagation(); if(dragSrcEl!==this){ const book = getActiveBook(); const s=parseInt(dragSrcEl.dataset.index), t=parseInt(this.dataset.index), u=book.users[s]; book.users.splice(s,1); book.users.splice(t,0,u); syncLedgerToCloud(book); } return false; }
         function handleDragEnd() { this.style.opacity='1'; document.querySelectorAll('#friendsList>div').forEach(el=>el.classList.remove('border-indigo-400')); }
 
         function autoCategorizeExpense() {
@@ -1963,8 +2255,9 @@
         }
 
         function toggleMultiPayer() {
+            const users = getActiveBook().users || [];
             const isM=document.getElementById('expMultiPayerToggle').checked, s=document.getElementById('expPaidBy'), c=document.getElementById('multiPayerContainer'); document.getElementById('payerError').classList.add('hidden');
-            if(isM){ s.classList.add('hidden'); c.classList.remove('hidden'); c.innerHTML=''; state.users.forEach(u=>{ c.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1"><label class="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate mr-2">${u.name}</label><div class="flex items-center space-x-1"><span class="text-xs text-slate-400">₹</span><input type="number" id="payer_val_${u.id}" value="0" min="0" step="0.01" class="fin-input w-24 px-2 py-1 text-xs font-bold text-right"></div></div>`); }); }
+            if(isM){ s.classList.add('hidden'); c.classList.remove('hidden'); c.innerHTML=''; users.forEach(u=>{ c.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1"><label class="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate mr-2">${u.name}</label><div class="flex items-center space-x-1"><span class="text-xs text-slate-400">₹</span><input type="number" id="payer_val_${u.id}" value="0" min="0" step="0.01" class="fin-input w-24 px-2 py-1 text-xs font-bold text-right"></div></div>`); }); }
             else { s.classList.remove('hidden'); c.classList.add('hidden'); }
         }
 
@@ -1973,17 +2266,26 @@
             calculateAdvancedSplits();
         }
 
+        function updateSplitterCountBadge() {
+            const countEl = document.getElementById('selectedSplitterCount');
+            if (!countEl) return;
+            const totalUsers = (getActiveBook().users || []).length;
+            const checkedCount = document.querySelectorAll('#expSplitOptions input[type="checkbox"]:checked').length;
+            countEl.textContent = `${checkedCount} of ${totalUsers} selected`;
+        }
+
         function splitTypeChanged() { calculateAdvancedSplits(); }
 
         function calculateAdvancedSplits() {
+            const users = getActiveBook().users || [];
             const t=document.getElementById('expSplitType').value, am=getConvertedInrAmount();
             const exCb=document.querySelectorAll('#expSplitOptions input[type="checkbox"]'), hasEx=exCb.length>0, cS={}; let tS=0;
             exCb.forEach(cb=>{ cS[cb.value]=cb.checked; if(cb.checked)tS++; });
-            const sC={}; state.users.forEach(u=>{ const el=document.getElementById(`split_val_${u.id}`); if(el) sC[u.id]=parseFloat(el.value)||0; });
-            const o=document.getElementById('expSplitOptions'); if(!o)return; o.innerHTML=''; if(state.users.length===0)return;
-            if(!hasEx) tS=state.users.length;
+            const sC={}; users.forEach(u=>{ const el=document.getElementById(`split_val_${u.id}`); if(el) sC[u.id]=parseFloat(el.value)||0; });
+            const o=document.getElementById('expSplitOptions'); if(!o)return; o.innerHTML=''; if(users.length===0){ updateSplitterCountBadge(); return; }
+            if(!hasEx) tS=users.length;
             
-            state.users.forEach(u=>{
+            users.forEach(u=>{
                 const wc=hasEx?!!cS[u.id]:true; let h='';
                 if(wc){
                     if(t==='shares'){ const sv=sC[u.id]!==undefined?sC[u.id]:1; h=`<div class="flex items-center space-x-1"><input type="number" id="split_val_${u.id}" value="${sv}" min="0.1" step="0.1" oninput="runSplitLiveAudit()" class="fin-input w-16 px-2 py-1 text-xs font-bold text-right"><span class="text-[10px] text-slate-400">sh</span></div>`;}
@@ -1991,16 +2293,14 @@
                     else if(t==='exact'){ const sv=sC[u.id]!==undefined?sC[u.id]:(tS>0?(am/tS).toFixed(2):0); h=`<div class="flex items-center space-x-1"><span class="text-[10px] text-slate-400">₹</span><input type="number" id="split_val_${u.id}" value="${sv}" min="0" step="0.01" oninput="runSplitLiveAudit()" class="fin-input w-20 px-2 py-1 text-xs font-bold text-right"></div>`;}
                 }
                 o.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1.5 border-b border-slate-200/50 dark:border-slate-700/50 last:border-0"><div class="flex items-center"><input type="checkbox" id="split_${u.id}" value="${u.id}" ${wc?'checked':''} onchange="calculateAdvancedSplits()" class="h-4 w-4 text-indigo-600 rounded cursor-pointer"><label for="split_${u.id}" class="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">${u.name}</label></div><div id="split_controls_${u.id}">${h}</div></div>`);
-            }); runSplitLiveAudit();
+            });
+            updateSplitterCountBadge();
+            runSplitLiveAudit();
         }
 
         function runSplitLiveAudit() {
+            updateSplitterCountBadge();
             const t=document.getElementById('expSplitType').value, am=getConvertedInrAmount(), cbs=document.querySelectorAll('#expSplitOptions input[type="checkbox"]:checked'), err=document.getElementById('splitError');
-            const totalMembers = state.users.length;
-            const countBadge = document.getElementById('splitSelectedCount');
-            if (countBadge) {
-                countBadge.textContent = `${cbs.length} of ${totalMembers} selected`;
-            }
             const pb=document.getElementById('liveReceiptPreview'), pl=document.getElementById('liveReceiptLines'); pl.innerHTML='';
             if(cbs.length>0&&am>0) pb.classList.remove('hidden'); else pb.classList.add('hidden');
             if(cbs.length===0){ err.textContent="Select at least one person to split with."; err.classList.remove('hidden'); return false; }
@@ -2009,23 +2309,26 @@
             else if(t==='exact'){ let s=0; cbs.forEach(cb=>{const val=parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0; s+=val; cA[cb.value]=val;}); if(Math.abs(s-am)>0.05){err.textContent=`Total is ₹${s.toFixed(2)} (must equal ₹${am.toFixed(2)})`; err.classList.remove('hidden'); v=false;} else err.classList.add('hidden'); }
             else if(t==='shares'){ err.classList.add('hidden'); let s=0; cbs.forEach(cb=>{s+=parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0;}); cbs.forEach(cb=>{cA[cb.value]=s>0?am*((parseFloat(document.getElementById(`split_val_${cb.value}`)?.value)||0)/s):0;}); }
             else { err.classList.add('hidden'); cbs.forEach(cb=>{cA[cb.value]=am/cbs.length;}); }
-            if(v&&cbs.length>0&&am>0) cbs.forEach(cb=>{const u=getUserById(cb.value); if(u) pl.insertAdjacentHTML('beforeend', `<div class="flex justify-between text-xs text-slate-700 dark:text-slate-300 py-0.5"><span>${u.name}</span><span class="font-bold tabular-nums">${formatMoney(cA[u.id])}</span></div>`); });
+            if(v&&cbs.length>0&&am>0) cbs.forEach(cb=>{const u=getUserById(cb.value); if(u) pl.insertAdjacentHTML('beforeend', `<div class="flex justify-between text-xs text-slate-700 dark:text-slate-300 py-0.5"><span>${u.name}</span><span class="font-bold rupee-amount">${formatMoney(cA[u.id])}</span></div>`); });
             else pb.classList.add('hidden');
             return v;
         }
 
         function populateFormOptions(sU=null, lT='equal', lC=null) {
-            const pS=document.getElementById('expPaidBy'); pS.innerHTML=''; state.users.forEach(u=>pS.appendChild(new Option(u.name,u.id)));
+            const users = getActiveBook().users || [];
+            const pS=document.getElementById('expPaidBy'); pS.innerHTML=''; users.forEach(u=>pS.appendChild(new Option(u.name,u.id)));
             document.getElementById('expSplitType').value=lT;
             const o=document.getElementById('expSplitOptions'); o.innerHTML='';
-            state.users.forEach(u=>{ const iC=sU?sU.includes(u.id):true, sV=(lC&&lC[u.id]!==undefined)?lC[u.id]:''; o.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1.5"><div class="flex items-center"><input type="checkbox" id="split_${u.id}" value="${u.id}" ${iC?'checked':''} onchange="calculateAdvancedSplits()" class="h-4 w-4 text-indigo-600 rounded"><label for="split_${u.id}" class="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">${u.name}</label></div><div id="split_controls_${u.id}"></div></div>`);
+            users.forEach(u=>{ const iC=sU?sU.includes(u.id):true, sV=(lC&&lC[u.id]!==undefined)?lC[u.id]:''; o.insertAdjacentHTML('beforeend', `<div class="flex items-center justify-between py-1.5"><div class="flex items-center"><input type="checkbox" id="split_${u.id}" value="${u.id}" ${iC?'checked':''} onchange="calculateAdvancedSplits()" class="h-4 w-4 text-indigo-600 rounded"><label for="split_${u.id}" class="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">${u.name}</label></div><div id="split_controls_${u.id}"></div></div>`);
                 if(iC&&sV!=='') setTimeout(()=>{const c=document.getElementById(`split_controls_${u.id}`); if(c){ if(lT==='shares') c.innerHTML=`<div class="flex items-center space-x-1"><input type="number" id="split_val_${u.id}" value="${sV}" min="0.1" step="0.1" oninput="runSplitLiveAudit()" class="fin-input w-16 px-2 py-1 text-xs font-bold text-right"><span class="text-[10px] text-slate-400">sh</span></div>`; else if(lT==='percentages') c.innerHTML=`<div class="flex items-center space-x-1"><input type="number" id="split_val_${u.id}" value="${sV}" min="0" max="100" step="0.1" oninput="runSplitLiveAudit()" class="fin-input w-16 px-2 py-1 text-xs font-bold text-right"><span class="text-[10px] text-slate-400">%</span></div>`; else if(lT==='exact') c.innerHTML=`<div class="flex items-center space-x-1"><span class="text-[10px] text-slate-400">₹</span><input type="number" id="split_val_${u.id}" value="${sV}" min="0" step="0.01" oninput="runSplitLiveAudit()" class="fin-input w-20 px-2 py-1 text-xs font-bold text-right"></div>`; }}, 0);
             }); setTimeout(calculateAdvancedSplits, 10);
         }
 
         function handleAddExpense(e) {
             e.preventDefault();
-            const d=document.getElementById('expDescription').value;
+            const book = getActiveBook();
+            const users = book.users || [];
+            const d=document.getElementById('expDescription').value.trim();
             const origCur=document.getElementById('expCurrency').value;
             const origAm=parseFloat(document.getElementById('expAmount').value);
             const fxRate=parseFloat(document.getElementById('expFxRate').value)||1;
@@ -2035,20 +2338,20 @@
             const dt=document.getElementById('expDate').value||new Date().toISOString();
             const isRecurring=document.getElementById('expRecurring').checked;
 
+            if(!d) { showNotification("Enter a description", "error"); return; }
             if(isNaN(am)||am<=0) { showNotification("Enter a valid amount", "error"); return; }
             if(!runSplitLiveAudit()) return;
             const sB=Array.from(document.querySelectorAll('#expSplitOptions input[type="checkbox"]:checked')).map(cb=>cb.value), sC={}; sB.forEach(id=>{const el=document.getElementById(`split_val_${id}`); if(el)sC[id]=parseFloat(el.value)||0;});
             const isM=document.getElementById('expMultiPayerToggle').checked; let fP={}, pS='';
-            if(isM){ let tP=0; state.users.forEach(u=>{const el=document.getElementById(`payer_val_${u.id}`); if(el){const v=parseFloat(el.value)||0; if(v>0){fP[u.id]=v; tP+=v;}}}); if(Math.abs(tP-am)>0.05){document.getElementById('payerError').textContent=`Total paid is ₹${tP.toFixed(2)} (must equal ₹${am.toFixed(2)})`; document.getElementById('payerError').classList.remove('hidden'); return;} pS='multi'; } else { pS=document.getElementById('expPaidBy').value; document.getElementById('payerError').classList.add('hidden'); }
+            if(isM){ let tP=0; users.forEach(u=>{const el=document.getElementById(`payer_val_${u.id}`); if(el){const v=parseFloat(el.value)||0; if(v>0){fP[u.id]=v; tP+=v;}}}); if(Math.abs(tP-am)>0.05){document.getElementById('payerError').textContent=`Total paid is ₹${tP.toFixed(2)} (must equal ₹${am.toFixed(2)})`; document.getElementById('payerError').classList.remove('hidden'); return;} pS='multi'; } else { pS=document.getElementById('expPaidBy').value; document.getElementById('payerError').classList.add('hidden'); }
             
             const nE={
-                id:editingExpenseId||'e_'+Date.now(),
+                id:editingExpenseId||('e_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)),
                 description:d, amount:am, originalAmount:origAm, originalCurrency:origCur, fxRate,
                 category:c, paidBy:pS, payers:fP, splitBetween:sB, splitType:t, splitConfigs:sC,
                 isRecurring, receiptData: currentReceiptBase64 || null,
                 date:new Date(dt).toISOString()
             };
-            const book = getActiveBook();
             if(editingExpenseId){
                 const ix=book.expenses.findIndex(x=>x.id===editingExpenseId);
                 if(ix!==-1) book.expenses[ix]=nE;
@@ -2063,47 +2366,70 @@
             closeModal('addExpenseModal');
         }
 
+        function duplicateExpense(id) {
+            const book = getActiveBook();
+            const orig = (book.expenses || []).find(x => x.id === id);
+            if (!orig) return;
+            const copy = {
+                ...orig,
+                id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                description: `${orig.description} (Copy)`,
+                date: new Date().toISOString(),
+                isSaved: false
+            };
+            book.expenses.push(copy);
+            syncLedgerToCloud(book, `duplicated "${orig.description}"`);
+            showNotification("Expense duplicated");
+        }
+
         function handleAddAdvance(e) {
             e.preventDefault(); const f=document.getElementById('advFrom').value, t=document.getElementById('advTo').value, am=parseFloat(document.getElementById('advAmount').value);
             if(f===t){ showNotification("Sender and receiver must differ", "error"); return; } if(isNaN(am)||am<=0){ showNotification("Invalid amount", "error"); return; }
             const book = getActiveBook();
-            book.expenses.push({id:'e_'+Date.now(), description:`Transfer`, amount:am, category:'Advance/Transfer', paidBy:f, payers:{}, splitBetween:[t], splitType:'exact', splitConfigs:{[t]:am}, date:new Date().toISOString()});
+            book.expenses.push({id:'e_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), description:`Transfer`, amount:am, category:'Advance/Transfer', paidBy:f, payers:{}, splitBetween:[t], splitType:'exact', splitConfigs:{[t]:am}, date:new Date().toISOString()});
             closeModal('addAdvanceModal');
             syncLedgerToCloud(book, `recorded transfer of ${formatMoney(am)}`);
             showNotification("Transfer recorded");
         }
 
         async function handleCreateBook(e) {
-            e.preventDefault();
-            const n = document.getElementById('newBookName').value.trim();
+            if (e && e.preventDefault) e.preventDefault();
+            const input = document.getElementById('newBookName');
+            const n = input?.value.trim();
             if (!n) return;
-            if (!currentCloudUser) {
-                showNotification("Tip: Sign in first so your new ledger is saved to the cloud!", "error", 4000);
-            }
-            const newId = 'b_' + (currentCloudUser ? currentCloudUser.uid.slice(0, 8) + '_' : '') + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+
+            const uidPrefix = currentCloudUser ? sanitizeDbKey(currentCloudUser.uid.slice(0, 8)) + '_' : '';
             const nB = {
-                id: newId,
+                id: 'b_' + uidPrefix + Date.now(),
                 name: n,
                 users: [],
                 expenses: [],
                 activity: [],
                 invitedEmails: {},
-                members: currentCloudUser ? {
-                    [currentCloudUser.uid]: {
-                        name: currentCloudUser.displayName || currentCloudUser.email || 'Member',
-                        email: currentCloudUser.email || ''
-                    }
-                } : {}
+                members: {}
             };
+
+            if (input) input.value = '';
+            closeModal('createBookModal');
+            state.onboardingDismissed = true;
+
+            if (currentCloudUser) {
+                const ok = await syncLedgerToCloud(nB, `created ledger "${n}"`);
+                if (!ok) {
+                    showNotification("Could not create cloud ledger — check permissions", "error", 5000);
+                    return;
+                }
+            } else {
+                logActivity(nB, `created ledger "${n}"`);
+                persistLocalCache();
+            }
+
             state.books.push(nB);
             state.currentBookId = nB.id;
-            document.getElementById('newBookName').value = '';
-            closeModal('createBookModal');
+            persistLocalCache();
+            renderBookSlider();
             switchTab('dashboard');
-            const ok = await syncLedgerToCloud(nB, `created ledger "${n}"`);
-            if (ok) {
-                showNotification(`Created "${n}"`);
-            }
+            showNotification(`Created "${n}"`);
         }
 
         function requestDeleteBookInline(id) { deletingBookId=id; document.getElementById('deleteBookTargetName').textContent=state.books.find(b=>b.id===id)?.name; openModal('deleteBookConfirmModal'); }
@@ -2114,7 +2440,9 @@
             if(state.currentBookId===removedId) state.currentBookId=state.books[0].id;
             deletingBookId=null;
             closeModal('deleteBookConfirmModal');
-            if (currentCloudUser) remove(ref(fbDb, `userIndex/${currentCloudUser.uid}/ledgers/${removedId}`)).catch(() => {});
+            if (currentCloudUser) {
+                remove(ref(fbDb, `userIndex/${sanitizeDbKey(currentCloudUser.uid)}/ledgers/${sanitizeDbKey(removedId)}`)).catch(() => {});
+            }
             persistLocalCache();
             renderBookSlider();
             switchTab('portfolio');
@@ -2122,10 +2450,10 @@
         }
         
         function handleCreateRoster(e) {
-            e.preventDefault(); const n=document.getElementById('newRosterName').value.trim(), mt=document.getElementById('newRosterMembers').value, ic=document.getElementById('includeCurrentUsersToggle').checked; if(!n)return;
+            e.preventDefault(); const users = getActiveBook().users || []; const n=document.getElementById('newRosterName').value.trim(), mt=document.getElementById('newRosterMembers').value, ic=document.getElementById('includeCurrentUsersToggle').checked; if(!n)return;
             let rm=[]; 
             if(mt.trim()) mt.split(',').map(x=>x.trim()).filter(x=>x).forEach(nm=>rm.push({name:nm, emoji:emojis[Math.floor(Math.random()*emojis.length)]}));
-            if(ic&&state.users.length>0) state.users.forEach(u=>{ if(!rm.some(x=>x.name.toLowerCase()===u.name.toLowerCase())) rm.push({name:u.name, emoji:u.emoji||'😊'}); });
+            if(ic&&users.length>0) users.forEach(u=>{ if(!rm.some(x=>x.name.toLowerCase()===u.name.toLowerCase())) rm.push({name:u.name, emoji:u.emoji||'😊'}); });
             if(rm.length===0){ showNotification("Add at least one member", "error"); return; }
             if (editingRosterIndex !== null) state.rosters[editingRosterIndex] = {name:n, members:rm};
             else state.rosters.push({name:n, members:rm});
@@ -2135,46 +2463,41 @@
         function editRoster(ix) {
             editingRosterIndex = ix; const r = state.rosters[ix];
             document.getElementById('newRosterName').value = r.name;
-            document.getElementById('newRosterMembers').value = r.members.map(m => m.name).join(', ');
+            document.getElementById('newRosterMembers').value = (r.members || []).map(m => m.name).join(', ');
             openModal('createRosterModal');
         }
 
         function importRoster(ix) {
             const r=state.rosters[ix]; if(!r)return;
             const book = getActiveBook();
-            r.members.forEach(m=>{ if(!book.users.some(u=>u.name===m.name)) book.users.push({id:'u_'+Date.now()+Math.random().toString(36).slice(2,5), name:m.name, emoji:m.emoji}); });
+            (r.members || []).forEach(m=>{ if(!book.users.some(u=>u.name.toLowerCase()===m.name.toLowerCase())) book.users.push({id:'u_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), name:m.name, emoji:m.emoji}); });
             closeModal('importRosterModal');
             syncLedgerToCloud(book, `imported group "${r.name}"`);
-            showNotification(`Imported ${r.members.length} members`);
+            showNotification(`Imported ${(r.members || []).length} members`);
         }
         function deleteRoster(ix) { state.rosters.splice(ix,1); syncUserMetaToCloud(); renderAllTabs(); showNotification("Group deleted"); }
 
         function handleAddFriend(e) {
             e.preventDefault();
-            const n = document.getElementById('friendName').value.trim();
-            const email = document.getElementById('friendEmail').value.trim().toLowerCase();
-            const upi = document.getElementById('friendUpi').value.trim();
-            if (!n) return;
+            const n=document.getElementById('friendName').value.trim();
+            const email=document.getElementById('friendEmail').value.trim().toLowerCase();
+            const upi=document.getElementById('friendUpi').value.trim();
+            if(!n) return;
             const book = getActiveBook();
-            if (!Array.isArray(book.users)) book.users = [];
-            book.users.push({ id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: n, emoji: currentEmoji, email, upi });
+            book.users.push({id:'u_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), name:n, emoji:currentEmoji, email, upi});
             if (email) {
                 if (!book.invitedEmails) book.invitedEmails = {};
                 book.invitedEmails[encodeEmailKey(email)] = true;
             }
             document.getElementById('friendForm').reset();
-            document.getElementById('emojiPicker')?.classList.add('hidden');
-            currentEmoji = '😊';
-            document.getElementById('friendEmojiBtn').textContent = '😊';
-            renderFriends();
-            renderAllTabs();
+            currentEmoji='😊'; document.getElementById('friendEmojiBtn').textContent='😊';
             syncLedgerToCloud(book, `added ${n}`);
             showNotification(email ? `${n} added & authorized` : `${n} added`);
         }
         
         function requestRemoveFriend(id) {
             const u = getUserById(id); if (!u) return;
-            const activeLogs = state.expenses.filter(e => e.paidBy === id || (e.payers && e.payers[id]) || e.splitBetween.includes(id));
+            const activeLogs = (getActiveBook().expenses || []).filter(e => e.paidBy === id || (e.payers && e.payers[id]) || toArray(e.splitBetween).includes(id));
             if (activeLogs.length > 0) {
                 document.getElementById('warningExpensesList').innerHTML = `<span class="font-bold block mb-1.5">Involved in ${activeLogs.length} expenses:</span>` + activeLogs.map(e => `<div class="truncate py-1 border-b border-amber-200/40 last:border-0">${e.description}</div>`).join('');
                 openModal('friendWarningModal');
@@ -2202,32 +2525,12 @@
             deletingExpenseId=null;
             closeModal('deleteConfirmModal');
             syncLedgerToCloud(book, `deleted "${d?.description || 'expense'}"`);
-            showNotification("Expense deleted", "success", 5000, ()=>{ book.expenses.push(d); syncLedgerToCloud(book, `restored "${d.description}"`); });
+            showNotification("Expense deleted", "success", 5000, ()=>{ if(d) { book.expenses.push(d); syncLedgerToCloud(book, `restored "${d.description}"`); } });
         }
         function confirmDeleteExpense(id) { deletingExpenseId = id; openModal('deleteConfirmModal'); }
-
-        function duplicateExpense(id) {
-            const original = state.expenses.find(x => x.id === id);
-            if (!original) return;
-            if (original.category === 'Advance/Transfer') {
-                showNotification("Transfers cannot be duplicated as expenses", "error");
-                return;
-            }
-            const book = getActiveBook();
-            const copy = {
-                ...original,
-                id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                description: `${original.description} (Copy)`,
-                date: new Date().toISOString(),
-                isSaved: false
-            };
-            book.expenses.push(copy);
-            syncLedgerToCloud(book, `duplicated "${original.description}"`);
-            showNotification(`Duplicated "${original.description}"`);
-        }
         
         function editExpense(id) {
-            const e = state.expenses.find(x => x.id === id); if (!e) return;
+            const e = (getActiveBook().expenses || []).find(x => x.id === id); if (!e) return;
             editingExpenseId = id;
             if (e.category === 'Advance/Transfer') { showNotification("Transfers cannot be edited", "error"); editingExpenseId = null; return; }
             document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
@@ -2246,7 +2549,7 @@
             const isMulti = e.payers && Object.keys(e.payers).length > 0; document.getElementById('expMultiPayerToggle').checked = isMulti; toggleMultiPayer();
             if (isMulti) Object.entries(e.payers).forEach(([uid, val]) => { const el = document.getElementById(`payer_val_${uid}`); if (el) el.value = val; });
             else document.getElementById('expPaidBy').value = e.paidBy;
-            populateFormOptions(e.splitBetween, e.splitType, e.splitConfigs); openModal('addExpenseModal');
+            populateFormOptions(toArray(e.splitBetween), e.splitType, e.splitConfigs); openModal('addExpenseModal');
         }
 
         function toggleSaveExpense(id) { const book = getActiveBook(); const e = book.expenses.find(x => x.id === id); if(e) { e.isSaved = !e.isSaved; syncLedgerToCloud(book); } }
@@ -2254,32 +2557,33 @@
             filterSavedOnly = !filterSavedOnly;
             const btn = document.getElementById('filterSavedBtn'), txt = document.getElementById('savedFilterText');
             if(filterSavedOnly) {
-                btn.className = "flex-1 py-2 px-3 text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl transition";
+                btn.className = "flex-1 py-2 px-3 text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl transition tactile-press";
                 txt.textContent = "Pinned Only: On";
             } else {
-                btn.className = "flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl transition";
+                btn.className = "flex-1 py-2 px-3 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl transition tactile-press";
                 txt.textContent = "Pinned Only: Off";
             }
             renderExpenses();
         }
 
         let activeSettlement=null;
-        function openPartialSettlement(f,t,am) { activeSettlement={f,t,am}; document.getElementById('partialSettleDesc').textContent=`${getUserById(f).name} owes ${getUserById(t).name} ${formatMoney(am)}`; const i=document.getElementById('partialSettleAmount'); i.max=am; i.value=am.toFixed(2); openModal('partialSettleModal'); }
+        function openPartialSettlement(f,t,am) { activeSettlement={f,t,am}; document.getElementById('partialSettleDesc').textContent=`${getUserById(f)?.name || 'Member'} owes ${getUserById(t)?.name || 'Member'} ${formatMoney(am)}`; const i=document.getElementById('partialSettleAmount'); i.max=am; i.value=am.toFixed(2); openModal('partialSettleModal'); }
         function executeSettlement() {
             if(!activeSettlement)return; const am=parseFloat(document.getElementById('partialSettleAmount').value); if(isNaN(am)||am<=0){showNotification("Invalid amount", "error"); return;}
             const book = getActiveBook();
-            const payerName = getUserById(activeSettlement.f).name;
-            const receiverName = getUserById(activeSettlement.t).name;
-            book.expenses.push({id:'e_'+Date.now(), description:`Settlement: ${payerName} paid ${receiverName}`, amount:am, category:'Advance/Transfer', paidBy:activeSettlement.f, payers:{}, splitBetween:[activeSettlement.t], splitType:'equal', splitConfigs:{}, date:new Date().toISOString()});
+            const payerName = getUserById(activeSettlement.f)?.name || 'Member';
+            const receiverName = getUserById(activeSettlement.t)?.name || 'Member';
+            book.expenses.push({id:'e_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), description:`Settlement: ${payerName} paid ${receiverName}`, amount:am, category:'Advance/Transfer', paidBy:activeSettlement.f, payers:{}, splitBetween:[activeSettlement.t], splitType:'equal', splitConfigs:{}, date:new Date().toISOString()});
             document.getElementById('certPayerName').textContent=payerName; document.getElementById('certFunText').textContent=`Paid ${formatMoney(am)} to ${receiverName}`; closeModal('partialSettleModal'); activeSettlement=null;
             syncLedgerToCloud(book, `settled ${formatMoney(am)} (${payerName} → ${receiverName})`);
             openModal('certificateModal');
         }
 
         function exportLedgerToCSV() {
-            if(state.expenses.length===0){ showNotification("No expenses to export","error"); return; }
+            const expenses = getActiveBook().expenses || [];
+            if(expenses.length===0){ showNotification("No expenses to export","error"); return; }
             let csv="\uFEFFDate,Description,Amount_INR,Category,Paid_By,Split_Between\n";
-            state.expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=e.description.replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=e.splitBetween.map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}"\n`; });
+            expenses.forEach(e=>{ const d=new Date(e.date).toISOString().split('T')[0], desc=(e.description||'').replace(/"/g,'""'), c=e.category||''; let p="Unknown"; if(e.payers&&Object.keys(e.payers).length>0) p=Object.entries(e.payers).map(([id,a])=>`${getUserById(id)?.name}(${a})`).join('+'); else if(e.paidBy) p=getUserById(e.paidBy)?.name||''; const s=toArray(e.splitBetween).map(id=>getUserById(id)?.name||'').join(';'); csv+=`"${d}","${desc}",${e.amount},"${c}","${p}","${s}"\n`; });
             const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`AccrualWorld_${getActiveBook().name}_${new Date().toISOString().split('T')[0]}.csv`; a.click();
         }
         function backupData() { const d="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({books:state.books, rosters:state.rosters, currentBookId:state.currentBookId, theme:state.theme})); const a=document.createElement('a'); a.href=d; a.download=`Backup_${new Date().toISOString().split('T')[0]}.json`; a.click(); showNotification("Backup downloaded"); }
@@ -2291,13 +2595,12 @@
         }
         function copyTextSummary() {
             const b=calculateNetBalances(), s=calculateSettlements(b); if(s.length===0){ showNotification("All settled up", "error"); return; }
-            let t=`*${getActiveBook().name} — Settlements*\n\n`; s.forEach(x=>{ t+=`• ${getUserById(x.from).name} owes ${getUserById(x.to).name}: ₹${x.amount.toFixed(2)}\n`; });
-            const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-            showNotification("Summary copied");
+            let t=`*${getActiveBook().name} — Settlements*\n\n`; s.forEach(x=>{ t+=`• ${getUserById(x.from)?.name || 'Member'} owes ${getUserById(x.to)?.name || 'Member'}: ₹${x.amount.toFixed(2)}\n`; });
+            copyToClipboardSafe(t, "Summary copied");
         }
 
         let calcCurrentVal='0', calcPrevVal='', calcOperator=null, calcResetDisplay=false;
-        function updateCalcDisplay() { document.getElementById('calcDisplay').textContent = calcCurrentVal; document.getElementById('calcExpression').textContent = calcOperator ? `${calcPrevVal} ${calcOperator}` : ''; }
+        function updateCalcDisplay() { document.getElementById('calcDisplay').textContent = '₹' + calcCurrentVal; document.getElementById('calcExpression').textContent = calcOperator ? `${calcPrevVal} ${calcOperator}` : ''; }
         function openCalculator(){calcClear(); openModal('calculatorModal');}
         function calcAppend(n){if(calcCurrentVal==='0'||calcResetDisplay){calcCurrentVal=n; calcResetDisplay=false;}else{if(n==='.'&&calcCurrentVal.includes('.'))return; calcCurrentVal+=n;} updateCalcDisplay();}
         function calcOp(op){if(calcOperator!==null&&!calcResetDisplay)calcEval(); calcPrevVal=calcCurrentVal; calcOperator=op; calcResetDisplay=true; updateCalcDisplay();}
@@ -2307,24 +2610,20 @@
         function useCalcResult() { const amtInput = document.getElementById('expAmount'); if (amtInput) { amtInput.value = calcCurrentVal; calculateAdvancedSplits(); } closeModal('calculatorModal'); }
 
         Object.assign(window, {
-            installPWA, dismissOnboardingCard, toggleAuth, openInviteModal, handleQuickInviteEmail, copyInviteLink, shareInviteWhatsApp, shareInviteEmail,
+            installPWA, dismissOnboardingCard, closeFirstTimeSetup, handleWizardCreateLedger, applyQuickAmount, manualSyncNow, toggleActivityFeed, renderActivityFeed, selectCategoryPill, toggleExpenseDensity, toggleAuth, openInviteModal, handleQuickInviteEmail, copyInviteLink, shareInviteWhatsApp, shareInviteEmail,
             handleReceiptUpload, viewReceipt, currencyChanged, selectAllSplitters,
             switchTab, switchBook, toggleTheme, openModal, closeModal, requestDeleteBookInline,
-            handleAddExpense, autoCategorizeExpense, calculateAdvancedSplits, toggleMultiPayer,
+            handleAddExpense, duplicateExpense, autoCategorizeExpense, calculateAdvancedSplits, toggleMultiPayer,
             splitTypeChanged, runSplitLiveAudit, handleAddAdvance, handleCreateBook,
             handleCreateRoster, editRoster, importRoster, deleteRoster, handleAddFriend, executeDeleteExpense,
             executeDeleteBook, executeRemoveFriend, executeResetApp, requestRemoveFriend,
             requestResetApp, openPartialSettlement, executeSettlement, exportLedgerToCSV,
             backupData, restoreData, shareSettlements, copyTextSummary, renderExpenses,
-            toggleSavedFilter, filterByCategory, toggleSaveExpense, duplicateExpense, editExpense, confirmDeleteExpense,
+            toggleSavedFilter, filterByCategory, toggleSaveExpense, editExpense, confirmDeleteExpense,
             openCalculator, calcAppend, calcOp, calcEval, calcClear, calcDelete, useCalcResult
         });
         
-        if (document.readyState === 'loading') {
-            window.addEventListener('DOMContentLoaded', initAppRouting);
-        } else {
-            initAppRouting();
-        }
+        window.addEventListener('DOMContentLoaded', initAppRouting);
     </script>
 </body>
 </html>
